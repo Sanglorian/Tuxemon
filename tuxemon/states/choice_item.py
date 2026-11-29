@@ -12,12 +12,27 @@ from pygame_menu.widgets.selection.highlight import HighlightSelection
 from tuxemon.database.runtime import db
 from tuxemon.db import ItemModel
 from tuxemon.menu.menu import PygameMenuState
+from tuxemon.menu.pixel_grid import (
+    ARBATA_COMPACT_PADDING,
+    PIXEL_HIGHLIGHT_MARGIN,
+    finish_pixel_menu,
+    pixel_highlight,
+    setup_pixel_theme,
+    uses_arbata,
+)
 from tuxemon.menu.theme import get_theme
+from tuxemon.menu.transitions import PopInClamped
 from tuxemon.tools import fix_measure
 from tuxemon.ui.menu_options import MenuOptions
 
 if TYPE_CHECKING:
     from tuxemon.base_client import BaseClient
+
+
+# Item icons are 24x24 art, shown at nominal scale.
+ITEM_ICON_SIZE = 24
+# Space between rows of items, in nominal px.
+PIXEL_ITEM_ROW_GAP = 2
 
 
 @dataclass
@@ -49,28 +64,86 @@ class ChoiceItem(PygameMenuState):
         **kwargs: Any,
     ) -> None:
         self.config = config or MenuItemConfig()
+        self.scale = client.context.scaling.scale_int(1)
+        locale = client.config.locale
+        # Arbata is drawn at its pixel size, so the menu can sit on the
+        # nominal pixel grid; other locales' fonts can't.
+        self.pixel_perfect = uses_arbata(locale)
 
-        self.width, self.height, self.translate_percentage = (
-            self.calculate_window_size(menu)
-        )
-        super().__init__(
-            client=client, width=self.width, height=self.height, **kwargs
-        )
+        if self.pixel_perfect:
+            # Icons in one column, their names beside them in the next,
+            # one row per item (pygame_menu fills a column before the next).
+            super().__init__(
+                client=client,
+                columns=2,
+                rows=len(menu.options),
+                transition=PopInClamped(
+                    max_height_percentage=self.config.max_height_percentage,
+                    grid=self.scale,
+                    margin=PIXEL_HIGHLIGHT_MARGIN,
+                ),
+                **kwargs,
+            )
+        else:
+            self.width, self.height, self.translate_percentage = (
+                self.calculate_window_size(menu, client.context.resolution)
+            )
+            super().__init__(
+                client=client, width=self.width, height=self.height, **kwargs
+            )
         theme = get_theme(self.client.context.scaling).copy()
         theme.scrollarea_position = POSITION_EAST
+        if self.pixel_perfect:
+            setup_pixel_theme(theme, locale, self.font_type, self.scale)
+            theme.widget_margin = (0, self.scale * PIXEL_ITEM_ROW_GAP)
         self._menu_config["theme"] = theme
 
-        for option in menu.get_menu():
-            self.add_item_menu_item(
-                option.display_text, option.key, option.action
-            )
+        if self.pixel_perfect:
+            options = menu.get_menu()
+            for option in options:
+                self.add_item_icon(option.key)
+            for option in options:
+                self.add_item_name(option.display_text, option.action)
+            finish_pixel_menu(self.menu, self.scale, PIXEL_HIGHLIGHT_MARGIN)
+        else:
+            for option in menu.get_menu():
+                self.add_item_menu_item(
+                    option.display_text, option.key, option.action
+                )
 
         self.escape_key_exits = escape_key_exits
 
+    def add_item_icon(self, slug: str) -> None:
+        """Add an item's icon at nominal scale (1 art px per nominal px)."""
+        item = ItemModel.lookup(slug, db)
+        icon = self._create_image(item.sprite)
+        icon.scale(self.scale, self.scale, smooth=False)
+        self.menu.add.image(icon, padding=0)
+
+    def add_item_name(self, name: str, callback: Callable[[], None]) -> None:
+        """Add an item's name, padded to the height of its icon."""
+        top, right, bottom, left = ARBATA_COMPACT_PADDING
+        # Compact entries are 18 nominal px tall; centre that on the icon.
+        extra = (ITEM_ICON_SIZE - 18) // 2
+        s = self.scale
+        self.menu.add.button(
+            name,
+            callback,
+            font_size=self.font_type.arbata,
+            selection_effect=pixel_highlight(s),
+            padding=(
+                (top + extra) * s,
+                right * s,
+                (bottom + ITEM_ICON_SIZE - 18 - extra) * s,
+                left * s,
+            ),
+        )
+
     def calculate_window_size(
-        self, menu: MenuOptions
+        self, menu: MenuOptions, resolution: tuple[int, int]
     ) -> tuple[int, int, float]:
-        _width, _height = self.client.context.resolution
+        # Called before the state is set up, so self.client isn't yet set.
+        _width, _height = resolution
 
         if len(menu.options) >= self.config.max_elements:
             height = _height * self.config.max_height_percentage

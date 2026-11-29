@@ -10,6 +10,16 @@ from pygame_menu.menu import Menu
 from tuxemon.locale.locale import T
 from tuxemon.menu.interface import MenuItem
 from tuxemon.menu.menu import PygameMenuState
+from tuxemon.menu.pixel_grid import (
+    ARBATA_COMPACT_UNDERLINE_ROW,
+    ARBATA_POPUP_MARGIN,
+    add_pixel_underline,
+    finish_pixel_menu,
+    fit_popup,
+    pixel_background,
+    setup_pixel_theme,
+    uses_arbata,
+)
 from tuxemon.platform.const.graphics import BG_MISSIONS
 from tuxemon.states.monster_menu import MonsterMenuState
 
@@ -39,18 +49,39 @@ class DaycareState(PygameMenuState):
         self.character = character
         self.daycare = character.daycare
 
-        width, height = client.context.resolution
-        width = int(0.8 * width)
-        height = int(0.8 * height)
+        screen_size = client.context.resolution
+        width = int(0.8 * screen_size[0])
+        height = int(0.8 * screen_size[1])
+        self.scale = client.context.scaling.scale_int(1)
+        locale = client.config.locale
+        # Arbata is drawn at its pixel size, so the menu can sit on the
+        # nominal pixel grid; other locales' fonts can't.
+        self.pixel_perfect = uses_arbata(locale)
 
         super().__init__(client=client, height=height, width=width, **kwargs)
 
         theme = self._setup_theme(BG_MISSIONS)
         theme.scrollarea_position = POSITION_EAST
         theme.widget_alignment = ALIGN_CENTER
+        if self.pixel_perfect:
+            setup_pixel_theme(theme, locale, self.font_type, self.scale)
+            theme.background_color = pixel_background(BG_MISSIONS, self.scale)
         self._menu_config["theme"] = theme
 
+        self._headings: list[Any] = []
         self.initialize_items(self.menu)
+        if self.pixel_perfect:
+            finish_pixel_menu(self.menu, self.scale, ARBATA_POPUP_MARGIN)
+            # As wide as the entries, as tall as before (it scrolls).
+            fit_popup(
+                self.menu, self.scale, screen_size, max_size=(width, height)
+            )
+            # The old fonts set the headings apart by size; Arbata has
+            # one size, so they're underlined instead.
+            for heading in self._headings:
+                add_pixel_underline(
+                    heading, self.scale, ARBATA_COMPACT_UNDERLINE_ROW
+                )
         self.reset_theme()
 
     def add_parent(self) -> None:
@@ -84,41 +115,56 @@ class DaycareState(PygameMenuState):
         self.character.party.add_monster(newborn)
         self.client.pop_state()
 
+    def _font(self, size: int) -> dict[str, Any]:
+        """Font kwargs for an entry: Arbata has one size, set by the theme."""
+        return {} if self.pixel_perfect else {"font_size": size}
+
+    def _space(self, menu: Menu, height: int) -> None:
+        """Space between sections: ``height`` screen px, or (with Arbata)
+        a few whole nominal px."""
+        if self.pixel_perfect:
+            # Lines are 14 nominal px apart; half a line between sections.
+            menu.add.vertical_margin(self.scale * (7 if height > 10 else 4))
+        else:
+            menu.add.vertical_margin(height)
+
+    def _heading(self, menu: Menu, title: str) -> None:
+        """A selectable section heading (so the cursor scrolls to it)."""
+        label = menu.add.label(
+            title, selectable=True, **self._font(self.font_type.small)
+        )
+        self._headings.append(label)
+
     def initialize_items(self, menu: Menu) -> None:
         dc = self.daycare
         parents = dc.parents
 
         # Summary
-        menu.add.label(
-            T.translate("menu_daycare_summary"),
-            selectable=True,
-            font_size=self.font_type.small,
-        )
-        menu.add.vertical_margin(10)
+        self._heading(menu, T.translate("menu_daycare_summary"))
+        self._space(menu, 10)
 
         # Parent count
         parent_count = len(parents)
         max_count = dc.MAX_PARENTS
 
-        menu.add.label(
+        self._heading(
+            menu,
             f"{T.translate('menu_daycare_parents')} ({parent_count}/{max_count})",
-            selectable=True,
-            font_size=self.font_type.small,
         )
 
         if not parents:
             menu.add.label(
                 T.translate("menu_daycare_empty"),
-                font_size=self.font_type.smaller,
+                **self._font(self.font_type.smaller),
             )
         else:
             for m in parents:
                 menu.add.label(
                     f"• {m.name} (Lv {m.level}, {m.gender_symbol})",
-                    font_size=self.font_type.smaller,
+                    **self._font(self.font_type.smaller),
                 )
 
-        menu.add.vertical_margin(10)
+        self._space(menu, 10)
 
         # Mode
         if len(parents) == 1:
@@ -133,17 +179,13 @@ class DaycareState(PygameMenuState):
 
         menu.add.label(
             f"{T.translate('menu_daycare_mode')}: {mode}",
-            font_size=self.font_type.smaller,
+            **self._font(self.font_type.smaller),
         )
 
-        menu.add.vertical_margin(10)
+        self._space(menu, 10)
 
         # Training section
-        menu.add.label(
-            T.translate("menu_daycare_training"),
-            selectable=True,
-            font_size=self.font_type.small,
-        )
+        self._heading(menu, T.translate("menu_daycare_training"))
 
         exp_total = dc.last_training_exp
         cost_total = dc.last_training_cost
@@ -167,58 +209,54 @@ class DaycareState(PygameMenuState):
         # Totals
         menu.add.label(
             f"{T.translate('menu_daycare_exp_total')}: {exp_total}",
-            font_size=self.font_type.smaller,
+            **self._font(self.font_type.smaller),
         )
         menu.add.label(
             f"{T.translate('menu_daycare_cost_total')}: {cost_total}",
-            font_size=self.font_type.smaller,
+            **self._font(self.font_type.smaller),
         )
 
         # Per-step
         menu.add.label(
             f"{T.translate('menu_daycare_exp_per_step')}: {exp_rate} × {training_count}",
-            font_size=self.font_type.smaller,
+            **self._font(self.font_type.smaller),
         )
         menu.add.label(
             f"{T.translate('menu_daycare_cost_per_step')}: {cost_rate} × {training_count}",
-            font_size=self.font_type.smaller,
+            **self._font(self.font_type.smaller),
         )
 
         # Combined per-step
         menu.add.label(
             f"{T.translate('menu_daycare_exp_per_step_total')}: {effective_exp_rate}",
-            font_size=self.font_type.smaller,
+            **self._font(self.font_type.smaller),
         )
         menu.add.label(
             f"{T.translate('menu_daycare_cost_per_step_total')}: {effective_cost_rate}",
-            font_size=self.font_type.smaller,
+            **self._font(self.font_type.smaller),
         )
 
         # Training status
         if training_count == 1:
             menu.add.label(
                 T.translate("menu_daycare_training_active_single"),
-                font_size=self.font_type.smaller,
+                **self._font(self.font_type.smaller),
             )
         elif training_count == 2:
             menu.add.label(
                 T.translate("menu_daycare_training_active_double"),
-                font_size=self.font_type.smaller,
+                **self._font(self.font_type.smaller),
             )
         else:
             menu.add.label(
                 T.translate("menu_daycare_training_inactive"),
-                font_size=self.font_type.smaller,
+                **self._font(self.font_type.smaller),
             )
 
-        menu.add.vertical_margin(10)
+        self._space(menu, 10)
 
         # Breeding section
-        menu.add.label(
-            T.translate("menu_daycare_breeding"),
-            selectable=True,
-            font_size=self.font_type.small,
-        )
+        self._heading(menu, T.translate("menu_daycare_breeding"))
 
         if len(parents) == 2 and dc._gender_pair_ok(parents[0], parents[1]):
             halfway = dc.required_steps // 2
@@ -226,38 +264,38 @@ class DaycareState(PygameMenuState):
 
             menu.add.label(
                 f"{T.translate('menu_daycare_progress')}: {progress:.0f}/{dc.required_steps}",
-                font_size=self.font_type.smaller,
+                **self._font(self.font_type.smaller),
             )
 
             if progress >= dc.required_steps:
                 menu.add.label(
                     T.translate("menu_daycare_ready"),
-                    font_size=self.font_type.smaller,
+                    **self._font(self.font_type.smaller),
                 )
             elif progress >= halfway:
                 menu.add.label(
                     T.translate("menu_daycare_halfway"),
-                    font_size=self.font_type.smaller,
+                    **self._font(self.font_type.smaller),
                 )
             else:
                 menu.add.label(
                     T.translate("menu_daycare_not_ready"),
-                    font_size=self.font_type.smaller,
+                    **self._font(self.font_type.smaller),
                 )
         else:
             menu.add.label(
                 T.translate("menu_daycare_no_breeding"),
-                font_size=self.font_type.smaller,
+                **self._font(self.font_type.smaller),
             )
 
-        menu.add.vertical_margin(20)
+        self._space(menu, 20)
 
         # Add parent
         if parent_count < max_count:
             menu.add.button(
                 T.translate("menu_daycare_add"),
                 self.add_parent,
-                font_size=self.font_type.small,
+                **self._font(self.font_type.small),
             )
 
         # Collect newborn
@@ -265,7 +303,7 @@ class DaycareState(PygameMenuState):
             menu.add.button(
                 T.translate("menu_daycare_collect"),
                 self.collect_newborn,
-                font_size=self.font_type.small,
+                **self._font(self.font_type.small),
             )
 
         # Withdraw
@@ -273,13 +311,13 @@ class DaycareState(PygameMenuState):
             menu.add.button(
                 T.translate("menu_daycare_withdraw"),
                 self.withdraw_all,
-                font_size=self.font_type.small,
+                **self._font(self.font_type.small),
             )
 
-        menu.add.vertical_margin(20)
+        self._space(menu, 20)
 
         menu.add.label(
             T.translate("menu_daycare_thanks"),
             selectable=True,
-            font_size=self.font_type.small,
+            **self._font(self.font_type.small),
         )

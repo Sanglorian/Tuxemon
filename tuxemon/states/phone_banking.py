@@ -12,6 +12,15 @@ from pygame_menu.widgets.selection.highlight import HighlightSelection
 from tuxemon.locale.locale import T
 from tuxemon.menu.formatter import CurrencyFormatter
 from tuxemon.menu.menu import PygameMenuState
+from tuxemon.menu.pixel_grid import (
+    APP_MARGIN,
+    ARBATA_COMPACT_MARGIN,
+    add_pixel_title,
+    finish_pixel_menu,
+    pixel_box_selection,
+    setup_pixel_app,
+    uses_arbata,
+)
 from tuxemon.platform.const.graphics import BG_PHONE_BANKING
 from tuxemon.tools import open_choice_dialog, open_dialog
 from tuxemon.ui.menu_options import MenuOptions, create_choice_options
@@ -19,6 +28,13 @@ from tuxemon.ui.menu_options import MenuOptions, create_choice_options
 if TYPE_CHECKING:
     from tuxemon.base_client import BaseClient
     from tuxemon.entity.npc import NPC
+
+
+# With Arbata, in nominal px: space between the balances and the
+# operations, and extra space between operations (beyond the 14 px line
+# the balances are apart), so the selected one's box clears the next.
+_GAP = 4
+_BUTTON_GAP = 2
 
 
 class NuPhoneBanking(PygameMenuState):
@@ -121,101 +137,137 @@ class NuPhoneBanking(PygameMenuState):
         wallet_player = mm.get_money()
 
         formatter = CurrencyFormatter()
-        menu.add.label(
-            f"{T.translate('wallet')}: {formatter.format(wallet_player)}",
-            label_id="wallet",
-            font_size=self.font_type.small,
-        )
-        menu.add.label(
-            f"{T.translate('bank')}: {formatter.format(bank_account)}",
-            label_id="bank",
-            font_size=self.font_type.small,
-        )
-
+        lines = [
+            (
+                "wallet",
+                f"{T.translate('wallet')}: {formatter.format(wallet_player)}",
+            ),
+            (
+                "bank",
+                f"{T.translate('bank')}: {formatter.format(bank_account)}",
+            ),
+        ]
         # Bills
         for key, entry in mm.bills.items():
             if entry.amount > 0:
-                menu.add.label(
-                    f"{T.translate(key)}: {entry.amount}",
-                    label_id=key,
-                    font_size=self.font_type.small,
-                )
+                lines.append((key, f"{T.translate(key)}: {entry.amount}"))
 
-        # Deposit
-        if wallet_player > 0:
-            menu.add.vertical_margin(25)
-            menu.add.button(
+        has_bills = any(entry.amount > 0 for entry in mm.bills.values())
+
+        # (button id, label, action, shown)
+        operations: list[tuple[str, str, Callable[[], None], bool]] = [
+            (
+                "deposit",
                 T.translate("deposit").upper(),
                 lambda: self._open_amount_picker(
                     max_value=wallet_player,
                     callback=self._deposit,
                     title=T.translate("deposit"),
                 ),
-                button_id="deposit",
-                font_size=self.font_type.small,
-                selection_effect=HighlightSelection(),
-            )
-
-        # Withdraw
-        if bank_account > 0:
-            menu.add.vertical_margin(25)
-            menu.add.button(
+                wallet_player > 0,
+            ),
+            (
+                "withdraw",
                 T.translate("withdraw").upper(),
                 lambda: self._open_amount_picker(
                     max_value=bank_account,
                     callback=self._withdraw,
                     title=T.translate("withdraw"),
                 ),
-                button_id="withdraw",
-                font_size=self.font_type.small,
-                selection_effect=HighlightSelection(),
-            )
-
-        # Pay bills
-        has_wallet_bills = (
-            any(entry.amount > 0 for entry in mm.bills.values())
-            and wallet_player > 0
-        )
-
-        has_bank_bills = (
-            any(entry.amount > 0 for entry in mm.bills.values())
-            and bank_account > 0
-        )
-
-        if has_wallet_bills:
-            menu.add.vertical_margin(25)
-            menu.add.button(
+                bank_account > 0,
+            ),
+            (
+                "pay",
                 T.translate("pay").upper(),
                 lambda: self._select_bill("pay"),
-                button_id="pay",
-                font_size=self.font_type.small,
-                selection_effect=HighlightSelection(),
-            )
-
-        if has_bank_bills:
-            menu.add.vertical_margin(25)
-            menu.add.button(
+                has_bills and wallet_player > 0,
+            ),
+            (
+                "e_pay",
                 T.translate("e_pay").upper(),
                 lambda: self._select_bill("e_pay"),
-                button_id="e_pay",
+                has_bills and bank_account > 0,
+            ),
+        ]
+
+        if self.pixel_perfect:
+            self._add_pixel_items(menu, lines, operations)
+            return
+
+        for label_id, text in lines:
+            menu.add.label(
+                text, label_id=label_id, font_size=self.font_type.small
+            )
+
+        for button_id, title, action, shown in operations:
+            if not shown:
+                continue
+            menu.add.vertical_margin(25)
+            menu.add.button(
+                title,
+                action,
+                button_id=button_id,
                 font_size=self.font_type.small,
                 selection_effect=HighlightSelection(),
             )
 
         menu.set_title(T.translate("app_banking")).center_content()
 
+    def _add_pixel_items(
+        self,
+        menu: Menu,
+        lines: list[tuple[str, str]],
+        operations: list[tuple[str, str, Callable[[], None], bool]],
+    ) -> None:
+        """Add the balances, then the operations, with Arbata.
+
+        The balances are a line apart (the theme's compact spacing), and
+        the operations a little more, under a little space; the selected
+        operation is boxed.
+        """
+        scale = self.scale
+        for label_id, text in lines:
+            menu.add.label(text, label_id=label_id)
+
+        first = True
+        for button_id, title, action, shown in operations:
+            if not shown:
+                continue
+            if first:
+                menu.add.vertical_margin(_GAP * scale)
+                first = False
+            menu.add.button(
+                title,
+                action,
+                button_id=button_id,
+                selection_effect=pixel_box_selection(scale),
+                margin=(0, (ARBATA_COMPACT_MARGIN + _BUTTON_GAP) * scale),
+            )
+        add_pixel_title(menu, T.translate("app_banking"), scale)
+
     def __init__(
         self, client: BaseClient, character: NPC, **kwargs: Any
     ) -> None:
         self.char = character
         width, height = client.context.resolution
+        self.scale = client.context.scaling.scale_int(1)
+        locale = client.config.locale
+        # Arbata is drawn at its pixel size, so the app can sit on the
+        # nominal pixel grid; other locales' fonts can't.
+        self.pixel_perfect = uses_arbata(locale)
         super().__init__(client=client, height=height, width=width, **kwargs)
 
         theme = self._setup_theme(BG_PHONE_BANKING)
         theme.scrollarea_position = POSITION_EAST
         theme.widget_alignment = ALIGN_CENTER
         theme.title = True
+        if self.pixel_perfect:
+            setup_pixel_app(
+                theme, BG_PHONE_BANKING, locale, self.font_type, self.scale
+            )
         self._menu_config["theme"] = theme
 
         self.add_menu_items(self.menu)
+        if self.pixel_perfect:
+            finish_pixel_menu(self.menu, self.scale, APP_MARGIN)
         self.reset_theme()

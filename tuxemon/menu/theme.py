@@ -57,6 +57,9 @@ class TuxemonArrowSelection(Selection):
         # Optional vertical nudge, in nominal pixels, for menus whose text
         # doesn't start at the top of the widget (e.g. Arbata).
         self._y_offset = y_offset_nominal * scale_factor
+        # Optional horizontal nudge, in screen pixels, for widgets whose
+        # text doesn't start at their left edge (see add_pixel_drawing).
+        self._x_offset = 0
 
     def draw(self, surface: Surface, widget: Widget) -> Selection:
         """
@@ -66,7 +69,7 @@ class TuxemonArrowSelection(Selection):
         """
         widget_rect = widget.get_rect()
         position = (
-            widget_rect.topleft[0] - self.arrow.get_width(),
+            widget_rect.topleft[0] + self._x_offset - self.arrow.get_width(),
             widget_rect.topleft[1] + self._y_offset,
         )
 

@@ -19,7 +19,12 @@ from typing import TYPE_CHECKING, Any
 from pygame.font import Font
 from pygame.rect import Rect
 from pygame.surface import Surface
-from pygame_menu.locals import ORIENTATION_VERTICAL
+from pygame_menu.baseimage import IMAGE_MODE_SIMPLE, BaseImage
+from pygame_menu.locals import (
+    ORIENTATION_VERTICAL,
+    POSITION_NORTHWEST,
+    SCROLLAREA_POSITION_NONE,
+)
 from pygame_menu.utils import make_surface
 from pygame_menu.widgets.selection.highlight import HighlightSelection
 
@@ -88,6 +93,10 @@ def apply_arbata(
     theme.widget_font = arbata_font(locale)
     theme.widget_font_size = font_type.arbata
     theme.widget_font_shadow = False
+    # Arbata is drawn at its pixel size, so it needs no anti-aliasing; with
+    # it, glyphs with outlines a little off the font's pixels (e.g. "→")
+    # pick up grey edges.
+    theme.widget_font_antialias = False  # type: ignore[assignment]
     cursor_offset = ARBATA_CURSOR_OFFSET
     if compact:
         top, right, bottom, left = ARBATA_COMPACT_PADDING
@@ -124,6 +133,97 @@ def pixel_shadow_renderer(scale: int) -> Callable[..., Any]:
         return surface
 
     return render
+
+
+# A rectangle to draw in whole nominal px: (x, y, width, height, colour).
+PixelRect = tuple[int, int, int, int, Any]
+
+
+def draw_pixel_rects(
+    surface: Surface,
+    rects: Iterable[PixelRect],
+    scale: int,
+    offset: tuple[int, int] = (0, 0),
+    shadow: bool = True,
+) -> None:
+    """Draw rectangles given in nominal px, at ``offset`` (nominal px).
+
+    With ``shadow``, every rectangle first gets the text's 3-layer, 1 px
+    drop shadow (see ``pixel_shadow_renderer``), so drawings match the
+    text around them.
+    """
+    rects = list(rects)
+    ox, oy = offset
+    if shadow:
+        for dx, dy in ((0, 1), (1, 1), (1, 0)):
+            for x, y, width, height, _color in rects:
+                surface.fill(
+                    PIXEL_SHADOW_COLOR,
+                    Rect(
+                        (ox + x + dx) * scale,
+                        (oy + y + dy) * scale,
+                        width * scale,
+                        height * scale,
+                    ),
+                )
+    for x, y, width, height, color in rects:
+        surface.fill(
+            color,
+            Rect(
+                (ox + x) * scale,
+                (oy + y) * scale,
+                width * scale,
+                height * scale,
+            ),
+        )
+
+
+# Space between a widget's text and a drawing under it, in nominal px.
+DRAWING_GAP = 1
+
+
+def add_pixel_drawing(
+    widget: Widget, scale: int, draw: Callable[[Any], Surface]
+) -> None:
+    """Draw a picture under a widget's (pixel-shadowed) text.
+
+    ``draw`` is given the text colour and returns the picture, a whole
+    number of nominal px in size; the text is centred over it, both on the
+    grid. It's drawn again whenever the widget is (e.g. when its value or
+    title changes), so it can show the widget's state. Use it after
+    ``apply_pixel_shadow`` (or ``finish_pixel_menu``), which would replace
+    it.
+    """
+    text_render = pixel_shadow_renderer(scale)
+    # The arrow cursor points at the text, not the edge of the picture.
+    arrow = widget.get_selection_effect()
+    if isinstance(arrow, TuxemonArrowSelection):
+        arrow = arrow.copy()
+        widget.set_selection_effect(arrow)
+
+    def render(widget: Any, string: str, color: Any) -> Any:
+        text = text_render(widget, string, color)
+        picture = draw(color)
+        width = max(text.get_width(), picture.get_width())
+        top = text.get_height() + DRAWING_GAP * scale
+        surface = make_surface(width, top + picture.get_height(), alpha=True)
+        text_x = (width - text.get_width()) // 2 // scale * scale
+        surface.blit(text, (text_x, 0))
+        if isinstance(arrow, TuxemonArrowSelection):
+            arrow._x_offset = text_x
+        surface.blit(
+            picture,
+            ((width - picture.get_width()) // 2 // scale * scale, top),
+        )
+        return surface
+
+    widget._render_string = types.MethodType(  # type: ignore[method-assign]
+        render, widget
+    )
+    widget._force_render()
+    menu = widget.get_menu()
+    if menu is not None:
+        menu.render()
 
 
 def apply_pixel_shadow(widgets: Iterable[Widget], scale: int) -> None:
@@ -593,6 +693,167 @@ def spread_on_pixel_grid(menu: Menu, menu_height: int, scale: int) -> None:
         # pygame_menu starts each column 1 screen px down; take it back off.
         widget.translate(0, top * scale - 1)
     menu.render()
+
+
+def pixel_background(path: str, scale: int) -> BaseImage:
+    """A menu background image, drawn at the scale from the top-left.
+
+    pygame_menu stretches a background image to fill the menu, so on a menu
+    smaller than the screen it is scaled by a fraction and its pixels fall
+    off the grid. This scales the image by the (whole) display scale, with
+    no smoothing, and draws it unstretched, cropped to the menu.
+    """
+    image = BaseImage(
+        image_path=transform_resource_filename(path),
+        drawing_mode=IMAGE_MODE_SIMPLE,
+        drawing_position=POSITION_NORTHWEST,
+    )
+    return image.scale(scale, scale, smooth=False)
+
+
+# Keyword arguments for ``menu.add.*``: the widget floats, from the menu's
+# top-left corner, so that ``place_floating`` can put it anywhere. In a menu
+# with rows and columns, add floating widgets after the others: pygame_menu
+# gives each one the cell of the widget before it, so the first widget
+# can't float without taking a cell of its own.
+FLOATING: dict[str, Any] = {"float": True, "float_origin_position": True}
+
+
+def place_floating(widget: Widget, scale: int, x: int, y: int) -> None:
+    """Put a ``FLOATING`` widget's rect (padding included) at nominal (x, y).
+
+    The position is from the top-left of the menu, so it doesn't depend on
+    where pygame_menu would have put the widget.
+    """
+    widget.translate(x * scale, y * scale)
+
+
+# A full-screen app's title has its padded rect at this nominal position,
+# which puts its capitals (4 px of padding plus 4 px of line above them, in
+# from the rect's left and 1 + 4 px down) 5 px from the top-left corner,
+# like the entries in a popup's frame.
+APP_TITLE_POS = (1, 0)
+
+# Space a full-screen app keeps around its entries, in nominal px (left,
+# top, right, bottom): the title's 18 px entry at the top, and as much at
+# the bottom so the entries are centred on the screen's middle.
+APP_MARGIN: Margin = (0, 18, 0, 18)
+
+
+def add_pixel_title(menu: Menu, title: str, scale: int) -> Widget:
+    """Add a full-screen app's title, in the top-left corner.
+
+    This takes the place of pygame_menu's title bar, which centres the
+    title in whole screen pixels and has its own font. Give the menu's
+    theme ``title = False``.
+    """
+    label: Any = menu.add.label(title, **FLOATING)
+    place_floating(label, scale, *APP_TITLE_POS)
+    return label
+
+
+def setup_pixel_app(
+    theme: Theme,
+    background: str,
+    locale: LocaleConfig,
+    font_type: FontSettings,
+    scale: int,
+) -> None:
+    """Set a (private copy of a) theme up for a pixel-perfect phone app.
+
+    Like ``setup_pixel_theme``, on a full-screen ``background``, and with no
+    title bar: add the title with ``add_pixel_title``, and finish the menu
+    with ``finish_pixel_menu`` and ``APP_MARGIN``.
+    """
+    setup_pixel_theme(theme, locale, font_type, scale)
+    theme.background_color = pixel_background(background, scale)
+    theme.title = False
+
+
+def pixel_box_selection(scale: int, gap: int = 0) -> HighlightSelection:
+    """A 1 nominal px box round the selected widget.
+
+    By default it is 1 px out from each side of a compact entry (whose
+    padding leaves room above and below the text). For a widget without
+    padding, such as an image, ``gap`` leaves that many nominal px clear
+    all round, inside the box.
+    """
+    return HighlightSelection(
+        border_width=scale,
+        margin_x=2 * (1 + gap) * scale,
+        margin_y=2 * (1 + gap) * scale if gap else 0,
+    )
+
+
+def pad_to_size(widget: Widget, width: int, height: int) -> None:
+    """Pad a (rendered) widget so its rect is exactly width x height.
+
+    For buttons drawn as an image (with the image as their background
+    colour, as ``menu.add.banner`` makes): the image fills the rect, so a
+    rect the image's own size draws it unscaled. The padding
+    is shared out evenly, with any odd screen pixel on the right/bottom.
+    """
+    w, h = widget.get_size()
+    top, right, bottom, left = widget.get_padding()
+    dx = width - (w - left - right)
+    dy = height - (h - top - bottom)
+    widget.set_padding((dy // 2, dx - dx // 2, dy - dy // 2, dx // 2))
+
+
+def wrap_text(text: str, font_path: str, size: int, width: int) -> list[str]:
+    """Break text into lines no wider than ``width`` px in this font."""
+    font = Font(font_path, size)
+    lines: list[str] = []
+    line = ""
+    for word in text.split():
+        candidate = f"{line} {word}" if line else word
+        if line and font.size(candidate)[0] > width:
+            lines.append(line)
+            line = word
+        else:
+            line = candidate
+    if line:
+        lines.append(line)
+    return lines
+
+
+def fit_popup(
+    menu: Menu,
+    scale: int,
+    screen_size: tuple[int, int],
+    margin: Margin = ARBATA_POPUP_MARGIN,
+    max_size: tuple[int, int] | None = None,
+    relative_position: tuple[float, float] = (50, 50),
+) -> None:
+    """Size a framed popup to its entries, on the nominal pixel grid.
+
+    The menu fits its entries plus ``margin`` (see ``grid_menu_size``), up
+    to ``max_size`` (screen px; by default the screen less the frame), and
+    sits at ``relative_position`` (percent of the free space, as in
+    ``Menu.set_relative_position``), rounded down to the grid. Use it with
+    ``keep_on_grid`` (and the same margin) to put the entries on the grid
+    too.
+    """
+    screen_w, screen_h = screen_size
+    border_w, border_h = menu.get_scrollarea().get_border_size()
+    if max_size is None:
+        max_size = (screen_w - 2 * border_w, screen_h - 2 * border_h)
+    max_w = max_size[0] // scale * scale
+    max_h = max_size[1] // scale * scale
+
+    width, height = grid_menu_size(menu, scale, margin)
+    if height > max_h:
+        # It will scroll: make room for the scrollbar, if it has one.
+        theme = menu.get_theme()
+        if theme.scrollarea_position != SCROLLAREA_POSITION_NONE:
+            width += theme.scrollbar_thick
+    width = min(width, max_w)
+    height = min(height, max_h)
+
+    rel_x, rel_y = relative_position
+    x = int((screen_w - width) * rel_x / 100) // scale * scale
+    y = int((screen_h - height) * rel_y / 100) // scale * scale
+    menu.resize(width, height, position=(x, y, False))
 
 
 def setup_pixel_theme(

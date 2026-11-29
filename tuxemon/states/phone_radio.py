@@ -7,13 +7,26 @@ from abc import ABC, abstractmethod
 from functools import partial
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from pygame.surface import Surface
 from pygame_menu.locals import ALIGN_CENTER, POSITION_EAST
 from pygame_menu.menu import Menu
+from pygame_menu.utils import make_surface
 
 from tuxemon.constants import paths
 from tuxemon.database.yaml_utils import load_yaml
 from tuxemon.locale.locale import T
 from tuxemon.menu.menu import PygameMenuState
+from tuxemon.menu.pixel_grid import (
+    APP_MARGIN,
+    PixelRect,
+    add_pixel_drawing,
+    add_pixel_title,
+    draw_pixel_rects,
+    finish_pixel_menu,
+    pixel_shadow_renderer,
+    setup_pixel_app,
+    uses_arbata,
+)
 from tuxemon.platform.const.graphics import BG_PHONE_CONTACTS
 from tuxemon.platform.const.sizes import UNKNOWN_MAP_SLUG
 from tuxemon.tools import open_dialog
@@ -28,6 +41,28 @@ MIN_FREQ = 88.0
 MAX_FREQ = 108.0
 INITIAL_FREQ = 98.0
 TUNING_TOLERANCE = 0.2
+
+# Extra space between entries, in nominal px, with Arbata.
+_GAP = 4
+
+# The tuner's dial, with Arbata, in nominal px: the scale is 5 px per MHz
+# (88-108 MHz in 101 px), with room either side for the end numbers. Ticks
+# stand on the baseline, the needle runs through them, and the numbers
+# (every 4 MHz) have their capitals 2 px below the needle.
+_DIAL_PX_PER_MHZ = 5
+_DIAL_WIDTH = round((MAX_FREQ - MIN_FREQ) * _DIAL_PX_PER_MHZ) + 1
+_DIAL_SIDE = 8
+_DIAL_BASELINE = 5
+_DIAL_NUMBER_EVERY = 4
+# Arbata's capitals are 4 px down its line.
+_DIAL_NUMBER_TOP = _DIAL_BASELINE + 4 - 4 + 3
+_DIAL_NEEDLE_COLOR = (232, 48, 48)
+
+# The signal strength bar, with Arbata: 1 px per 2%, in a 1 px box.
+_BAR_PERCENT_PER_PX = 2
+_BAR_HEIGHT = 7
+_BAR_EMPTY_COLOR = (255, 255, 255)
+_BAR_FILL_COLOR = (112, 168, 64)
 
 
 class Loader:
@@ -127,6 +162,11 @@ class NuPhoneRadioBase(PygameMenuState, ABC):
             self.current_map = UNKNOWN_MAP_SLUG
 
         width, height = client.context.resolution
+        self.scale = client.context.scaling.scale_int(1)
+        locale = client.config.locale
+        # Arbata is drawn at its pixel size, so the app can sit on the
+        # nominal pixel grid; other locales' fonts can't.
+        self.pixel_perfect = uses_arbata(locale)
 
         super().__init__(client=client, height=height, width=width, **kwargs)
 
@@ -134,9 +174,31 @@ class NuPhoneRadioBase(PygameMenuState, ABC):
         theme.scrollarea_position = POSITION_EAST
         theme.widget_alignment = ALIGN_CENTER
         theme.title = True
+        if self.pixel_perfect:
+            setup_pixel_app(
+                theme, BG_PHONE_CONTACTS, locale, self.font_type, self.scale
+            )
         self._menu_config["theme"] = theme
 
         self.reset_theme()
+
+    def _font(self, size: int) -> dict[str, Any]:
+        """Font kwargs for an entry: Arbata has one size, set by the theme."""
+        return {} if self.pixel_perfect else {"font_size": size}
+
+    def _space(self, menu: Menu, height: int) -> None:
+        """Space ``height`` screen px; with Arbata, a few whole nominal px."""
+        if self.pixel_perfect:
+            menu.add.vertical_margin(self.scale * _GAP)
+        else:
+            menu.add.vertical_margin(height)
+
+    def _set_title(self, menu: Menu, title: str) -> None:
+        if self.pixel_perfect:
+            add_pixel_title(menu, title, self.scale)
+            finish_pixel_menu(menu, self.scale, APP_MARGIN)
+        else:
+            menu.set_title(title).center_content()
 
     def _apply_variable_changes(self, set_variables: dict[str, Any]) -> None:
         """Applies variables changes to the character's game variables (Shared)."""
@@ -190,26 +252,30 @@ class NuPhoneRadioMenu(NuPhoneRadioBase):
 
         if not available_stations:
             menu.add.label(T.translate("radio_no_signal"), align=ALIGN_CENTER)
+            if self.pixel_perfect:
+                finish_pixel_menu(menu, self.scale, APP_MARGIN)
             return
 
         menu.add.label(
             title=T.translate("radio_station_list_header"),
-            font_size=self.font_type.medium,
             align=ALIGN_CENTER,
+            **self._font(self.font_type.medium),
         )
 
-        menu.add.vertical_margin(10)
+        self._space(menu, 10)
 
         for station_slug in available_stations:
             menu.add.button(
                 title=T.translate(station_slug),
                 action=partial(self._start_radio_button, station_slug),
-                font_size=self.font_type.medium,
                 align=ALIGN_CENTER,
+                **self._font(self.font_type.medium),
             )
-            menu.add.vertical_margin(15)
+            if not self.pixel_perfect:
+                # With Arbata, the theme puts the stations a line apart.
+                menu.add.vertical_margin(15)
 
-        menu.set_title(T.translate("app_radio")).center_content()
+        self._set_title(menu, T.translate("app_radio"))
 
 
 class NuPhoneRadioTuner(NuPhoneRadioBase):
@@ -308,7 +374,18 @@ class NuPhoneRadioTuner(NuPhoneRadioBase):
             self.current_station_slug = best_match_slug
 
         if hasattr(self, "signal_bar"):
-            self.signal_bar.set_value(signal_strength)
+            if self.pixel_perfect:
+                # Read by _draw_signal_bar, as the title changes.
+                self._signal_strength = signal_strength
+                self.signal_bar.set_title(self._signal_text(signal_strength))
+            else:
+                self.signal_bar.set_value(signal_strength)
+
+    def _signal_text(self, strength: int) -> str:
+        """The signal strength, as text (with Arbata, for the label that
+        stands in for the progress bar)."""
+        title = T.translate("radio_signal_strength")
+        return f"{title}: {self._signal_label(strength)} ({strength}%)"
 
     def _get_best_station_slug(self, dial_value: float) -> str:
         map_specific = RADIO_MAP_LISTS.get(self.current_map, [])
@@ -336,52 +413,143 @@ class NuPhoneRadioTuner(NuPhoneRadioBase):
     def add_menu_items(self, menu: Menu) -> None:
         """Builds the menu with the frequency tuner slider."""
 
-        menu.add.label(
-            title=T.translate("app_radio_tuner"),
-            font_size=self.font_type.medium,
-            align=ALIGN_CENTER,
-        )
-        menu.add.vertical_margin(10)
+        # The app's title says this with Arbata.
+        if not self.pixel_perfect:
+            menu.add.label(
+                title=T.translate("app_radio_tuner"),
+                font_size=self.font_type.medium,
+                align=ALIGN_CENTER,
+            )
+            menu.add.vertical_margin(10)
 
         menu.add.label(
             title=T.translate("radio_tuning_static"),
-            font_size=self.font_type.medium,
             label_id="station_label",
             align=ALIGN_CENTER,
+            **self._font(self.font_type.medium),
         )
-        menu.add.vertical_margin(10)
+        self._space(menu, 10)
         menu.add.label(
             title=T.translate("radio_tuner_hint"),
-            font_size=self.font_type.small,
             align=ALIGN_CENTER,
+            **self._font(self.font_type.small),
         )
-        menu.add.vertical_margin(10)
-        menu.add.range_slider(
-            title=T.translate("radio_tuner"),
-            default=self.initial_freq,
-            range_values=(MIN_FREQ, MAX_FREQ),
-            increment=0.1,
-            value_format=lambda x: f"{x:.1f} MHz",
-            onchange=self._tune_radio,
-            font_size=self.font_type.medium,
-            align=ALIGN_CENTER,
-        )
-        menu.add.vertical_margin(10)
-        self.signal_bar = menu.add.progress_bar(
-            title=T.translate("radio_signal_strength"),
-            default=0.0,
-            range_values=(0, 100),
-            progress_text=lambda val: f"{self._signal_label(val)} ({val}%)",
-            font_size=self.font_type.small,
-            align=ALIGN_CENTER,
-        )
+        self._space(menu, 10)
+        if self.pixel_perfect:
+            # Range sliders and progress bars draw their tracks at fixed
+            # screen sizes, so a selector of the same values and a label
+            # stand in for them, each drawing its own dial or bar, in
+            # whole nominal px, under its text; see _draw_dial and
+            # _draw_signal_bar.
+            steps = round((MAX_FREQ - MIN_FREQ) * 10)
+            frequencies: list[tuple[Any, ...]] = [
+                (f"{f:.1f} MHz", f)
+                for f in (MIN_FREQ + i / 10 for i in range(steps + 1))
+            ]
+            default = round((self.initial_freq - MIN_FREQ) * 10)
+            self._dial: Any = menu.add.selector(
+                title=T.translate("radio_tuner"),
+                items=frequencies,
+                default=max(0, min(default, steps)),
+                style="classic",
+                onchange=lambda _item, value: self._tune_radio(value),
+                align=ALIGN_CENTER,
+            )
+            self._dial.set_sformat("{0} < {1} >")
+            self._space(menu, 10)
+            self._signal_strength = 0
+            self.signal_bar: Any = menu.add.label(
+                title=self._signal_text(0), align=ALIGN_CENTER
+            )
+        else:
+            menu.add.range_slider(
+                title=T.translate("radio_tuner"),
+                default=self.initial_freq,
+                range_values=(MIN_FREQ, MAX_FREQ),
+                increment=0.1,
+                value_format=lambda x: f"{x:.1f} MHz",
+                onchange=self._tune_radio,
+                font_size=self.font_type.medium,
+                align=ALIGN_CENTER,
+            )
+            menu.add.vertical_margin(10)
+            self.signal_bar = menu.add.progress_bar(
+                title=T.translate("radio_signal_strength"),
+                default=0.0,
+                range_values=(0, 100),
+                progress_text=lambda val: (
+                    f"{self._signal_label(val)} ({val}%)"
+                ),
+                font_size=self.font_type.small,
+                align=ALIGN_CENTER,
+            )
         self._tune_radio(self.initial_freq, broadcast=False)
-        menu.add.vertical_margin(10)
+        self._space(menu, 10)
         menu.add.button(
             title=T.translate("radio_play_button"),
             action=self._play_selected_station,
-            font_size=self.font_type.medium,
             align=ALIGN_CENTER,
+            **self._font(self.font_type.medium),
         )
 
-        menu.set_title(T.translate("app_radio_tuner")).center_content()
+        self._set_title(menu, T.translate("app_radio_tuner"))
+        if self.pixel_perfect:
+            add_pixel_drawing(self._dial, self.scale, self._draw_dial)
+            add_pixel_drawing(
+                self.signal_bar, self.scale, self._draw_signal_bar
+            )
+
+    def _draw_dial(self, color: Any) -> Surface:
+        """The tuner's dial, with its needle at the selected frequency.
+
+        A scale of ticks, one per MHz and longer every 4 MHz, which are
+        numbered; the red needle moves 1 nominal px per 0.2 MHz.
+        """
+        scale = self.scale
+        render = pixel_shadow_renderer(scale)
+        rects: list[PixelRect] = [
+            (_DIAL_SIDE, _DIAL_BASELINE, _DIAL_WIDTH, 1, color)
+        ]
+        numbers: list[tuple[Surface, int]] = []
+        for mhz in range(int(MIN_FREQ), int(MAX_FREQ) + 1):
+            x = _DIAL_SIDE + round((mhz - MIN_FREQ) * _DIAL_PX_PER_MHZ)
+            if (mhz - int(MIN_FREQ)) % _DIAL_NUMBER_EVERY:
+                rects.append((x, _DIAL_BASELINE - 2, 1, 2, color))
+                continue
+            rects.append((x, _DIAL_BASELINE - 4, 1, 4, color))
+            number = render(self._dial, str(mhz), color)
+            # Centred on the tick (the shadow is the number's last px).
+            width = number.get_width() // scale - 1
+            numbers.append((number, x - (width - 1) // 2))
+
+        frequency = float(self._dial.get_value()[0][1])
+        needle = _DIAL_SIDE + round((frequency - MIN_FREQ) * _DIAL_PX_PER_MHZ)
+        rects.append((needle, 0, 1, _DIAL_BASELINE + 2, _DIAL_NEEDLE_COLOR))
+
+        width = _DIAL_WIDTH + 2 * _DIAL_SIDE
+        height = _DIAL_NUMBER_TOP + (numbers[0][0].get_height() // scale)
+        surface = make_surface(width * scale, height * scale, alpha=True)
+        draw_pixel_rects(surface, rects, scale)
+        for number, x in numbers:
+            surface.blit(number, (x * scale, _DIAL_NUMBER_TOP * scale))
+        return surface
+
+    def _draw_signal_bar(self, color: Any) -> Surface:
+        """A bar, filled 1 nominal px per 2% of signal strength."""
+        scale = self.scale
+        inner_w = 100 // _BAR_PERCENT_PER_PX
+        fill = self._signal_strength // _BAR_PERCENT_PER_PX
+        width, height = inner_w + 2, _BAR_HEIGHT
+        surface = make_surface(
+            (width + 1) * scale, (height + 1) * scale, alpha=True
+        )
+        draw_pixel_rects(
+            surface,
+            [
+                (0, 0, width, height, color),
+                (1, 1, inner_w, height - 2, _BAR_EMPTY_COLOR),
+                (1, 1, fill, height - 2, _BAR_FILL_COLOR),
+            ],
+            scale,
+        )
+        return surface

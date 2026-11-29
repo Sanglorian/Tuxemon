@@ -14,6 +14,15 @@ from tuxemon.constants import paths
 from tuxemon.database.yaml_utils import load_yaml
 from tuxemon.locale.locale import T
 from tuxemon.menu.menu import PygameMenuState
+from tuxemon.menu.pixel_grid import (
+    APP_MARGIN,
+    ARBATA_COMPACT_MARGIN,
+    add_pixel_title,
+    finish_pixel_menu,
+    pixel_box_selection,
+    setup_pixel_app,
+    uses_arbata,
+)
 from tuxemon.platform.const.graphics import BG_PHONE_CONTACTS
 from tuxemon.platform.const.sizes import UNKNOWN_MAP_SLUG
 from tuxemon.relationship import RelationshipConstants
@@ -42,6 +51,9 @@ class Loader:
 
 
 PHONE_CALLS_DATA = Loader.get_phone_calls_data("phone_calls.yaml")
+
+# Extra space between contacts, in nominal px, with Arbata.
+_GAP = 4
 
 
 class NuPhoneContacts(PygameMenuState):
@@ -116,6 +128,24 @@ class NuPhoneContacts(PygameMenuState):
 
         connections = self.char.relationships.get_all_connections()
         for slug, contact in connections.items():
+            if self.pixel_perfect:
+                # Arbata has one size, set by the theme; the contact's
+                # details follow a line apart, then a gap.
+                menu.add.button(
+                    title=T.translate(slug),
+                    action=partial(self.choice, slug),
+                    selection_effect=pixel_box_selection(self.scale),
+                )
+                relation_type = T.translate(
+                    f"relation_{contact.relationship_type}"
+                )
+                menu.add.label(title=f"{T_RELATIONSHIP}: {relation_type}")
+                menu.add.label(
+                    title=f"{T_STRENGTH}: {contact.strength}/{MAX_STRENGTH}",
+                    margin=(0, self.scale * (ARBATA_COMPACT_MARGIN + _GAP)),
+                )
+                continue
+
             menu.add.button(
                 title=T.translate(slug),
                 action=partial(self.choice, slug),
@@ -143,7 +173,10 @@ class NuPhoneContacts(PygameMenuState):
             menu.add.vertical_margin(15)
 
         # menu
-        menu.set_title(T.translate("app_contacts")).center_content()
+        if self.pixel_perfect:
+            add_pixel_title(menu, T.translate("app_contacts"), self.scale)
+        else:
+            menu.set_title(T.translate("app_contacts")).center_content()
 
     def __init__(
         self, client: BaseClient, character: NPC, **kwargs: Any
@@ -159,6 +192,11 @@ class NuPhoneContacts(PygameMenuState):
             relation.apply_decay(self.char.steps)
 
         width, height = client.context.resolution
+        self.scale = client.context.scaling.scale_int(1)
+        locale = client.config.locale
+        # Arbata is drawn at its pixel size, so the app can sit on the
+        # nominal pixel grid; other locales' fonts can't.
+        self.pixel_perfect = uses_arbata(locale)
 
         super().__init__(client=client, height=height, width=width, **kwargs)
 
@@ -166,7 +204,13 @@ class NuPhoneContacts(PygameMenuState):
         theme.scrollarea_position = POSITION_EAST
         theme.widget_alignment = ALIGN_CENTER
         theme.title = True
+        if self.pixel_perfect:
+            setup_pixel_app(
+                theme, BG_PHONE_CONTACTS, locale, self.font_type, self.scale
+            )
         self._menu_config["theme"] = theme
 
         self.add_menu_items(self.menu)
+        if self.pixel_perfect:
+            finish_pixel_menu(self.menu, self.scale, APP_MARGIN)
         self.reset_theme()

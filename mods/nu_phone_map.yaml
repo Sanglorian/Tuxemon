@@ -1,14 +1,14 @@
 map_path: "gfx/ui/background/spyder_map.png"
 map_data:
-  - [155, 74,  "leather_town"]
-  - [155, 88,  "cotton_town"]
+  - [155, 73,  "leather_town"]
+  - [155, 87,  "cotton_town"]
   - [155, 103, "paper_town"]
-  - [114, 103, "candy_town"]
-  - [106, 72,  "timber_town"]
-  - [123, 58,  "flower_city"]
+  - [115, 103, "candy_town"]
+  - [107, 71,  "timber_town"]
+  - [123, 57,  "flower_city"]
   - [143, 104, "routec"]
   - [155, 97,  "route1"]
-  - [137, 88,  "dryadsgrove"]
+  - [138, 87,  "dryadsgrove"]
   - [172, 88,  "route2"]
   - [172, 74,  "citypark"]
   - [123, 40,  "mansion"]
@@ -17,9 +17,9 @@ map_data:
   - [108, 59,  "route5"]
   - [108, 81,  "tunnel"]
   - [114, 89,  "route6"]
-  - [130, 79,  "routee"]
-  - [143, 117, "dragonscave"]
-  - [130, 79,  "routed"]
+  - [130, 78,  "routee"]
+  - [143, 116, "dragonscave"]
+  - [130, 78,  "routed"]
 
 map_groups:
   leather_town:

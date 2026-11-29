@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from pygame_menu.baseimage import BaseImage
 from pygame_menu.locals import ALIGN_CENTER, POSITION_EAST
-from pygame_menu.widgets.core.selection import Selection
 from pygame_menu.widgets.core.widget import Widget
 from pygame_menu.widgets.selection.highlight import HighlightSelection
 
@@ -18,17 +17,16 @@ from tuxemon.db import MonsterModel
 from tuxemon.locale.locale import T
 from tuxemon.menu.menu import PygameMenuState
 from tuxemon.menu.pixel_grid import (
-    PIXEL_HIGHLIGHT_MARGIN,
+    MENU_FRAME_WIDTH,
     PIXEL_ROW_GAP,
-    columns_that_fit,
     finish_pixel_menu,
-    pixel_highlight,
     setup_pixel_theme,
     uses_arbata,
 )
 from tuxemon.menu.theme import get_theme
 from tuxemon.menu.transitions import PopInClamped
 from tuxemon.monster.sprite import MonsterSpriteHandler, SpriteLoader
+from tuxemon.platform.const.sizes import NATIVE_RESOLUTION
 from tuxemon.session import local_session
 from tuxemon.ui.menu_options import MenuOptions
 
@@ -38,6 +36,20 @@ if TYPE_CHECKING:
 
 # Monster face ("menu") sprites are 24x24 art, shown at nominal scale.
 MONSTER_FACE_SIZE = 24
+
+# Where the menu can be pixel perfect, each monster is a column: its face
+# over "info" and "pick". The columns are this wide (in nominal px), or
+# narrower if that many don't fit across the screen.
+PIXEL_COLUMN_WIDTH = 44
+PIXEL_COLUMN_MIN_WIDTH = 36
+
+# Space around the columns inside the frame, in nominal px (left, top,
+# right, bottom). The cursor sits left of its option, so the left side
+# needs less.
+PIXEL_COLUMNS_MARGIN = (4, 6, 6, 2)
+
+# Space between a face and the options under it, in nominal px.
+PIXEL_FACE_GAP = 2
 
 
 @dataclass
@@ -79,21 +91,25 @@ class ChoiceMonster(PygameMenuState):
         self.pixel_perfect = uses_arbata(locale)
 
         columns = self.config.number_columns
-        if self.pixel_perfect:
-            # Use only as many columns as fit across the screen.
-            columns = columns_that_fit(
-                locale,
-                [
-                    T.translate(option.display_text)
-                    for option in menu.get_menu()
-                ]
-                + [T.translate("monster_menu_pick")],
-                MONSTER_FACE_SIZE,
-                columns,
-            )
-        rows = (
-            math.ceil(len(menu.options) / columns) * self.config.number_widgets
+        # Widgets per monster: in pixel-perfect menus, the face, a gap,
+        # "info", "pick" and the gap before the next row.
+        self._widgets_per = (
+            5 if self.pixel_perfect else (self.config.number_widgets)
         )
+        menu_kwargs: dict[str, Any] = {}
+        if self.pixel_perfect:
+            # All the monsters in one row, if they fit, in evenly spaced
+            # columns.
+            count = len(menu.options)
+            m_left, _m_top, m_right, _m_bottom = PIXEL_COLUMNS_MARGIN
+            available = (
+                NATIVE_RESOLUTION[0] - 2 * MENU_FRAME_WIDTH - m_left - m_right
+            )
+            columns = max(1, min(count, available // PIXEL_COLUMN_MIN_WIDTH))
+            width = min(PIXEL_COLUMN_WIDTH, available // columns)
+            menu_kwargs["column_min_width"] = [width * self.scale] * columns
+            menu_kwargs["column_max_width"] = [width * self.scale] * columns
+        rows = math.ceil(len(menu.options) / columns) * self._widgets_per
         super().__init__(
             client=client,
             columns=columns,
@@ -101,20 +117,17 @@ class ChoiceMonster(PygameMenuState):
             transition=PopInClamped(
                 max_height_percentage=self.config.max_height_percentage,
                 grid=self.scale if self.pixel_perfect else None,
-                margin=PIXEL_HIGHLIGHT_MARGIN,
+                margin=PIXEL_COLUMNS_MARGIN,
             ),
+            menu_kwargs=menu_kwargs,
             **kwargs,
         )
 
         theme = get_theme(self.client.context.scaling).copy()
         if self.pixel_perfect:
             setup_pixel_theme(theme, locale, self.font_type, self.scale)
-            # The name and "pick" are boxed when selected, so keep them a
-            # full entry apart rather than one line.
-            theme.widget_margin = (0, 0)
 
-        # At nominal scale, more than one row may not fit, so let it scroll.
-        if self.pixel_perfect or len(menu.options) > self.config.max_elements:
+        if len(menu.options) > self.config.max_elements:
             theme.scrollarea_position = POSITION_EAST
 
         self._menu_config["theme"] = theme
@@ -137,13 +150,11 @@ class ChoiceMonster(PygameMenuState):
                 )
             # Fill a short column's empty slots, so the next column's
             # options don't spill into it.
-            for _ in range(
-                (per_column - len(in_column)) * self.config.number_widgets
-            ):
+            for _ in range((per_column - len(in_column)) * self._widgets_per):
                 self.menu.add.none_widget()
 
         if self.pixel_perfect:
-            finish_pixel_menu(self.menu, self.scale, PIXEL_HIGHLIGHT_MARGIN)
+            finish_pixel_menu(self.menu, self.scale, PIXEL_COLUMNS_MARGIN)
 
         self.animation_size = self.config.animation_start_size
         self.escape_key_exits = escape_key_exits
@@ -198,34 +209,40 @@ class ChoiceMonster(PygameMenuState):
         self._face_widgets.append((widget, face_frames))
 
         if self.pixel_perfect:
-            # Arbata has one (pixel) size, set by the theme.
-            font_size = self.font_type.arbata
-            selection: Selection = pixel_highlight(self.scale)
-        else:
-            font_size = self.font_type.small
-            selection = HighlightSelection()
+            # The face over "info" and "pick" (no name), with the theme's
+            # Arbata entries and arrow cursor.
+            self.menu.add.vertical_margin(self.scale * PIXEL_FACE_GAP)
+            self.menu.add.button(
+                T.translate("monster_menu_info"),
+                lambda: self.open_journal(monster),
+                align=ALIGN_CENTER,
+            )
+            self.menu.add.button(
+                T.translate("monster_menu_pick"),
+                pick_callback,
+                align=ALIGN_CENTER,
+            )
+            # A fill's height is split into fractions of a nominal pixel.
+            self.menu.add.vertical_margin(self.scale * PIXEL_ROW_GAP)
+            return
 
         self.menu.add.button(
             T.translate(name),
             lambda: self.open_journal(monster),
-            font_size=font_size,
+            font_size=self.font_type.small,
             align=ALIGN_CENTER,
-            selection_effect=selection,
+            selection_effect=HighlightSelection(),
         )
 
         self.menu.add.button(
             T.translate("monster_menu_pick"),
             pick_callback,
-            font_size=font_size,
+            font_size=self.font_type.small,
             align=ALIGN_CENTER,
-            selection_effect=selection.copy(),
+            selection_effect=HighlightSelection(),
         )
 
-        if self.pixel_perfect:
-            # A fill's height is split into fractions of a nominal pixel.
-            self.menu.add.vertical_margin(self.scale * PIXEL_ROW_GAP)
-        else:
-            self.menu.add.vertical_fill(self.config.vertical_fill)
+        self.menu.add.vertical_fill(self.config.vertical_fill)
 
     def open_journal(self, monster: MonsterModel) -> None:
         action = self.client.event_engine

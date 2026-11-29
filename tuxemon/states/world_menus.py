@@ -81,7 +81,10 @@ class WorldMenuState(PygameMenuState):
         width, height = client.context.resolution
 
         super().__init__(
-            client=client, height=height, transition=SlideRight(), **kwargs
+            client=client,
+            height=height,
+            transition=SlideRight(grid=client.context.scaling.scale_int(1)),
+            **kwargs,
         )
 
         # The Esc menu uses Arbata on a private copy of the theme, so other

@@ -12,6 +12,8 @@ from tuxemon.menu.pixel_grid import (
     NO_MARGIN,
     Margin,
     grid_menu_size,
+    measure_final_layout,
+    snap,
 )
 from tuxemon.prepare import DisplayContext
 
@@ -41,6 +43,7 @@ class PopInClamped:
         self.max_height_percentage = max_height_percentage
         self.grid = grid
         self.margin = margin
+        self._final_size: tuple[int, int] | None = None
 
     def set_size(self, width: int, height: int) -> None:
         """Open to this size, rather than one measured from the entries."""
@@ -89,19 +92,34 @@ class PopInClamped:
             menu.resize(w, h)
             return
 
-        # Centre on the grid. The frame is drawn around this, and its
-        # width is a whole number of nominal px too.
+        # Whole nominal px, centred on the grid. The frame is drawn around
+        # this, and its width is a whole number of nominal px too.
         grid = self.grid
+        w = max(grid, w // grid * grid)
+        h = max(grid, h // grid * grid)
         x = (screen_w - w) // 2 // grid * grid
         y = (screen_h - h) // 2 // grid * grid
+        # Lay the menu out once where it ends up, and tell keep_on_grid, so
+        # the entries are there from the start rather than moving as the
+        # menu grows.
+        final = (base_w, base_h)
+        if self._final_size != final:
+            self._final_size = final
+            final_x = (screen_w - base_w) // 2 // grid * grid
+            final_y = (screen_h - base_h) // 2 // grid * grid
+            measure_final_layout(menu, (final_x, final_y), final)
         menu.resize(w, h, position=(x, y, False))
 
 
 class SlideRight:
-    """Slide the menu in from the right edge of the screen."""
+    """Slide the menu in from the right edge of the screen.
 
-    def __init__(self) -> None:
+    With ``grid`` (the display scale), it moves in whole nominal pixels.
+    """
+
+    def __init__(self, grid: int | None = None) -> None:
         self._width: int | None = None
+        self.grid = grid
 
     def apply(
         self, menu: Menu, progress: float, context: DisplayContext
@@ -113,7 +131,13 @@ class SlideRight:
         # Original behavior:
         # animation_offset = width * progress
         # menu.translate(-animation_offset, 0)
-        offset = -int(self._width * progress)
+        distance = int(self._width * progress)
+        if self.grid:
+            # The nearest whole nominal px: as the easing slows near the
+            # end, this reaches the final place rather than creeping the
+            # last screen px into it.
+            distance = snap(distance, self.grid)
+        offset = -distance
 
         menu.translate(offset, 0)
 

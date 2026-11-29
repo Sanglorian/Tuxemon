@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import types
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from pygame.font import Font
@@ -320,6 +321,39 @@ def grid_menu_size(
     return snap_up(width, scale), snap_up(height, scale)
 
 
+@dataclass(frozen=True)
+class FinalLayout:
+    """Where an opening menu ends up: its (inner) rect, in screen px, and
+    the thickness of its (horizontal, vertical) scrollbars there."""
+
+    x: int
+    y: int
+    width: int
+    height: int
+    scrollbars: tuple[int, int]
+
+
+# Attribute a transition sets on a menu it opens: its FinalLayout.
+PIXEL_FINAL_LAYOUT = "_pixel_final_layout"
+
+
+def measure_final_layout(
+    menu: Menu, position: tuple[int, int], size: tuple[int, int]
+) -> FinalLayout:
+    """Lay the menu out at the size and place it's opening to, and note
+    that (with whether it then needs scrollbars) for keep_on_grid."""
+    if hasattr(menu, PIXEL_FINAL_LAYOUT):
+        delattr(menu, PIXEL_FINAL_LAYOUT)
+    menu.resize(size[0], size[1], position=(position[0], position[1], False))
+    menu.render()
+    horizontal, vertical = menu._get_scrollbar_thickness()
+    layout = FinalLayout(
+        position[0], position[1], size[0], size[1], (horizontal, vertical)
+    )
+    setattr(menu, PIXEL_FINAL_LAYOUT, layout)
+    return layout
+
+
 def _snap_layout(menu: Menu, scale: int, margin: Margin, center: bool) -> None:
     """Move the widgets pygame_menu has just laid out onto the grid."""
     widgets = _laid_out_widgets(menu)
@@ -332,15 +366,33 @@ def _snap_layout(menu: Menu, scale: int, margin: Margin, center: bool) -> None:
         return
     left, top, right, bottom = _widget_block(widgets)
     m_left, m_top, m_right, m_bottom = (m * scale for m in margin)
-    avail_w = menu.get_width(inner=True) - m_left - m_right
-    avail_h = menu.get_height(inner=True) - m_top - m_bottom
-    dx = dy = 0
+
+    # Lay out for the size (and place) the menu is opening to, if it's
+    # being animated: then the entries stay put on screen as the frame
+    # grows around them, instead of jumping into place at the end.
+    x, y = menu.get_position()
+    final: FinalLayout | None = getattr(menu, PIXEL_FINAL_LAYOUT, None)
+    if final is None:
+        final_x, final_y = x, y
+        inner_w = menu.get_width(inner=True)
+        inner_h = menu.get_height(inner=True)
+    else:
+        final_x, final_y = final.x, final.y
+        # Less the scrollbars it will have (and any title bar).
+        horizontal, vertical = final.scrollbars
+        inner_w = final.width - vertical
+        inner_h = final.height - horizontal - menu._menubar.get_height()
+
+    avail_w = inner_w - m_left - m_right
+    avail_h = inner_h - m_top - m_bottom
+    # Where the entries go in the final menu, moved into this one.
+    dx, dy = final_x - x, final_y - y
     if right - left <= avail_w:
         target = m_left + (avail_w - (right - left)) // 2
-        dx = target // scale * scale - left
+        dx += target // scale * scale - left
     if bottom - top <= avail_h:
         target = m_top + (avail_h - (bottom - top)) // 2
-        dy = target // scale * scale - top
+        dy += target // scale * scale - top
     for widget in widgets:
         rect = widget._rect
         rect.x = snap(rect.x + dx, scale)
@@ -374,7 +426,31 @@ def keep_on_grid(
     update_widget_position = menu._update_widget_position
 
     def update_and_snap() -> None:
-        update_widget_position()
+        final: FinalLayout | None = getattr(menu, PIXEL_FINAL_LAYOUT, None)
+        if final is None:
+            update_widget_position()
+        else:
+            # pygame_menu spreads columns across the menu's width (less its
+            # scrollbars), so lay them out as the menu will be once open
+            # (see _snap_layout).
+            width, height = menu._width, menu._height
+            max_widths = list(menu._column_max_width)
+            menu._width, menu._height = final.width, final.height
+            # Columns without a set maximum are capped at the menu's
+            # width, which resize() sets to its current width.
+            menu._column_max_width = [
+                final.width if unset else max_width
+                for max_width, unset in zip(
+                    max_widths, menu._column_max_width_zero
+                )
+            ]
+            menu._get_scrollbar_thickness = lambda: final.scrollbars  # type: ignore[method-assign]
+            try:
+                update_widget_position()
+            finally:
+                menu._width, menu._height = width, height
+                menu._column_max_width = max_widths
+                del menu._get_scrollbar_thickness
         _snap_layout(menu, scale, margin, center)
 
     menu._update_widget_position = update_and_snap  # type: ignore[method-assign]

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from pygame_menu.locals import ALIGN_CENTER, ALIGN_LEFT, POSITION_EAST
+from pygame_menu.locals import ALIGN_CENTER, POSITION_EAST
 from pygame_menu.menu import Menu
 
 from tuxemon import formula
@@ -15,10 +15,11 @@ from tuxemon.graphics import scale_surface
 from tuxemon.locale.locale import T
 from tuxemon.menu.formatter import CurrencyFormatter
 from tuxemon.menu.menu import PygameMenuState
+from tuxemon.menu.pixel_text import add_arbata_label, underline_arbata_label
 from tuxemon.platform.const import buttons
 from tuxemon.platform.const.graphics import BG_PLAYER1, BG_PLAYER2
 from tuxemon.platform.const.sizes import U_KM, U_MI
-from tuxemon.tools import fix_measure, format_playtime
+from tuxemon.tools import format_playtime
 from tuxemon.tuxepedia.reporter import TuxepediaReporter
 
 if TYPE_CHECKING:
@@ -42,11 +43,14 @@ class CharacterState(PygameMenuState):
         self,
         menu: Menu,
     ) -> None:
-        def fxw(r: float) -> int:
-            return fix_measure(menu._width, r)
+        orig_w = menu._width
+        orig_h = menu._height
 
-        def fxh(r: float) -> int:
-            return fix_measure(menu._height, r)
+        def fxw(nominal_px: float) -> int:
+            return round(orig_w * nominal_px / 256)
+
+        def fxh(nominal_px: float) -> int:
+            return round(orig_h * nominal_px / 144)
 
         name = (
             T.translate(self.char.slug)
@@ -107,90 +111,41 @@ class CharacterState(PygameMenuState):
             unit_walked = U_MI
         _msg_walked = {"distance": str(walked), "unit": unit_walked}
         msg_walked = T.format("player_walked", _msg_walked)
-        # name
+        # Everything is placed in nominal pixels. Each line has a fixed slot,
+        # so the list doesn't move when a line is empty.
         menu._auto_centering = False
-        lab1: Any = menu.add.label(
-            title=name.upper(),
-            label_id="name",
-            font_size=self.font_type.big,
-            align=ALIGN_LEFT,
-            underline=True,
-            float=True,
-        )
-        lab1.translate(fxw(0.45), fxh(0.15))
-        # money
+        # Text starts 6 nominal px right of the portrait panel (x=55-118).
+        text_x = 124
+
+        def add_line(title: str, label_id: str, caps_top: int) -> Any:
+            return add_arbata_label(
+                self, menu, title, text_x, caps_top, label_id=label_id
+            )
+
+        # % tuxepedia, level with the top of the portrait panel
+        add_line(msg_progress, "progress", 16)
+        # name, underlined 1 nominal px below the capitals
+        name_label = add_line(name.upper(), "name", 28)
+        underline_arbata_label(self, name_label, name.upper())
+        # The rest are 10 nominal px apart, as in the bag and journal.
         money = CurrencyFormatter()
         amount = self.char.money_controller.money_manager.get_money()
-        lab2: Any = menu.add.label(
-            title=f"{T.translate('wallet')}: {money.format(amount)}",
-            label_id="money",
-            font_size=self.font_type.smaller,
-            align=ALIGN_LEFT,
-            float=True,
+        add_line(
+            f"{T.translate('wallet')}: {money.format(amount)}", "money", 44
         )
-        lab2.translate(fxw(0.45), fxh(0.25))
-        # seen
-        lab3: Any = menu.add.label(
-            title=msg_seen,
-            label_id="seen",
-            font_size=self.font_type.smaller,
-            align=ALIGN_LEFT,
-            float=True,
-        )
-        lab3.translate(fxw(0.45), fxh(0.30))
-        # caught
-        lab4: Any = menu.add.label(
-            title=msg_caught,
-            label_id="caught",
-            font_size=self.font_type.smaller,
-            align=ALIGN_LEFT,
-            float=True,
-        )
-        lab4.translate(fxw(0.45), fxh(0.35))
-        # total playtime
-        lab5: Any = menu.add.label(
-            title=msg_begin,
-            label_id="begin",
-            font_size=self.font_type.smaller,
-            align=ALIGN_LEFT,
-            float=True,
-        )
-        lab5.translate(fxw(0.45), fxh(0.40))
-        # walked
-        if steps > 0.0:
-            lab6: Any = menu.add.label(
-                title=msg_walked,
-                label_id="walked",
-                font_size=self.font_type.smaller,
-                align=ALIGN_LEFT,
-                float=True,
-            )
-            lab6.translate(fxw(0.45), fxh(0.45))
-        # battles
-        lab7: Any = menu.add.label(
-            title=msg_battles,
-            label_id="battle",
-            font_size=self.font_type.smaller,
-            align=ALIGN_LEFT,
-            float=True,
-        )
-        lab7.translate(fxw(0.45), fxh(0.50))
-        # % tuxepedia
-        lab8: Any = menu.add.label(
-            title=msg_progress,
-            label_id="progress",
-            font_size=self.font_type.smaller,
-            align=ALIGN_LEFT,
-            float=True,
-        )
-        lab8.translate(fxw(0.45), fxh(0.10))
-        # image
+        add_line(msg_seen, "seen", 54)
+        add_line(msg_caught, "caught", 64)
+        add_line(msg_begin, "begin", 74)
+        add_line(msg_walked if steps > 0.0 else "", "walked", 84)
+        add_line(msg_battles, "battle", 94)
+        # image: no padding, so the 64 px sprite sits exactly on its 64 px
+        # panel
         surface = self.char.combat_sheet.front()
         scaled = scale_surface(surface, self.factor)
         new_image = self._create_image_from_surface(scaled)
-        image_widget = menu.add.image(image_path=new_image.copy())
+        image_widget = menu.add.image(image_path=new_image.copy(), padding=0)
         image_widget.set_float(origin_position=True)
-        image_widget.translate(fxw(0.20), fxh(0.08))
+        image_widget.translate(fxw(55), fxh(14))
 
     def __init__(
         self,
@@ -215,6 +170,10 @@ class CharacterState(PygameMenuState):
         theme = self._setup_theme(bg)
         theme.scrollarea_position = POSITION_EAST
         theme.widget_alignment = ALIGN_CENTER
+        # Arbata is drawn at its pixel size, so it needs no shadow and no
+        # anti-aliasing.
+        theme.widget_font_shadow = False
+        theme.widget_font_antialias = False
         self._menu_config["theme"] = theme
 
         self.add_menu_items(self.menu)

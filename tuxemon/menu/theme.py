@@ -2,6 +2,7 @@
 # Copyright (c) 2014-2026 William Edwards <shadowapex@gmail.com>, Benjamin Bean <superman2k5@gmail.com>
 from pathlib import Path
 
+from pygame import draw
 from pygame.surface import Surface
 from pygame_menu.baseimage import BaseImage
 from pygame_menu.locals import ALIGN_LEFT, SCROLLAREA_POSITION_NONE
@@ -12,6 +13,7 @@ from pygame_menu.widgets.core.widget import Widget
 from pygame_menu.widgets.widget.menubar import MENUBAR_STYLE_ADAPTIVE
 
 from tuxemon.constants.asset_loader import fetch_asset
+from tuxemon.graphics import ColorLike
 from tuxemon.platform.const.graphics import (
     FONT_COLOR,
     FONT_SHADOW_COLOR,
@@ -73,6 +75,34 @@ class TuxemonArrowSelection(Selection):
             area=self.arrow.get_rect(),
             position=position,
         )
+        return self
+
+
+class TuxemonBoxSelection(Selection):
+    """
+    A selection box around the widget, 1 nominal px thick, so it stays on the
+    pixel grid at every display scale (unlike pygame_menu's highlight box,
+    whose border is a fixed number of screen pixels).
+    """
+
+    def __init__(
+        self,
+        scale_factor: int,
+        gap_nominal: int = 1,
+        color: ColorLike = FONT_COLOR,
+    ) -> None:
+        super().__init__(
+            margin_left=0, margin_right=0, margin_top=0, margin_bottom=0
+        )
+        self._scale = scale_factor
+        # Clear space between the widget and the inside of the box.
+        self._gap = gap_nominal * scale_factor
+        self._color = color
+
+    def draw(self, surface: Surface, widget: Widget) -> Selection:
+        outset = 2 * (self._gap + self._scale)
+        rect = widget.get_rect().inflate(outset, outset)
+        draw.rect(surface, self._color, rect, width=self._scale)
         return self
 
 

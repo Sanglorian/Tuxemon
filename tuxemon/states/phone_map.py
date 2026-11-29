@@ -16,6 +16,15 @@ from tuxemon.constants import paths
 from tuxemon.database.yaml_utils import load_yaml
 from tuxemon.locale.locale import T
 from tuxemon.menu.menu import PygameMenuState
+from tuxemon.menu.pixel_grid import (
+    FLOATING,
+    add_pixel_title,
+    apply_pixel_shadow,
+    place_floating,
+    setup_pixel_app,
+    snap_scrolling,
+    uses_arbata,
+)
 from tuxemon.platform.const import buttons
 from tuxemon.platform.const.graphics import BG_PHONE_MAP
 from tuxemon.platform.events import PlayerInput
@@ -33,6 +42,19 @@ _NOMINAL_H = 144
 
 # The menu title bar shifts float widget y positions down; compensate here.
 _TITLE_OFFSET_Y = 10
+
+# With Arbata (pixel perfect), everything is placed in whole nominal px.
+# map_data was authored with the map's top-left at about nominal (75, 11);
+# a pin's cursor has its top-left 5 px up and left of the pin's position,
+# and the player icon is 3 px right of and 1 px below the cursor's corner.
+# The map itself is centred on the screen, and the pins move with it.
+_AUTHORED_MAP_POS = (75, 11)
+_CURSOR_OFFSET = (-5, -5)
+_PLAYER_OFFSET = (3, 1)
+# The selected location's name is in the bottom-right corner, its text 5 px
+# in from the right and its capitals 5 px up from the bottom (its 18 px
+# entry starting 17 px up), as the title's are from the top-left.
+_NAME_BOTTOM = _NOMINAL_H - 17
 
 _DIR_BUTTON = {
     buttons.UP: "up",
@@ -136,9 +158,9 @@ class NuPhoneMap(PygameMenuState):
         known = set(self.char.tracker.locations.keys())
 
         # widget id -> display name; key <-> widget (for navigation)
-        self._pin_to_name: dict[int, str] = {}
+        self._pin_to_name: dict[str, str] = {}
         self._key_to_widget: dict[str, Any] = {}
-        self._widget_id_to_key: dict[int, str] = {}
+        self._widget_id_to_key: dict[str, str] = {}
         self._selectable_keys: set[str] = set()
 
         for x, y, key in data.map_data:
@@ -175,16 +197,17 @@ class NuPhoneMap(PygameMenuState):
                 self._selectable_keys.add(key)
 
         # Name display at nominal (200, 119) — updated every frame in draw()
-        self._name_label: Label = menu.add.label(
+        name_label: Any = menu.add.label(
             title="",
             selectable=False,
             float=True,
             font_size=self.font_type.biggest,
         )
-        self._name_label.translate(
+        name_label.translate(
             self._tx(200, menu._width),
             self._ty(119),
         )
+        self._name_label: Label = name_label
 
         # Preload sniping cursor (drawn manually in draw() at exact pin pos)
         cursor_img = self._create_image("gfx/ui/menu/map_cross.png")
@@ -193,8 +216,95 @@ class NuPhoneMap(PygameMenuState):
 
         menu.set_title(title=T.translate("app_map")).center_content()
 
-        # Place cursor on the player's current location if it's selectable,
-        # otherwise fall back to the first selectable core pin.
+        self._select_start(current_location)
+
+    def _pin_cursor_pos(self, x: int, y: int) -> tuple[int, int]:
+        """Nominal top-left of the cursor on the pin at map_data (x, y)."""
+        map_x, map_y = self._map_pos
+        return (
+            map_x + x - _AUTHORED_MAP_POS[0] + _CURSOR_OFFSET[0],
+            map_y + y - _AUTHORED_MAP_POS[1] + _CURSOR_OFFSET[1],
+        )
+
+    def _add_pixel_menu_items(self, menu: Menu) -> None:
+        """Add the map and its pins, pixel perfect, with Arbata.
+
+        Every widget floats at a whole nominal px position, and the cursor
+        is drawn (in ``draw``) at its pin's.
+        """
+        scale = self.scale
+        new_image = self._create_image(data.map_path)
+        map_w, map_h = new_image.get_size()
+        new_image.scale(scale, scale, smooth=False)
+        self._map_pos = (
+            (_NOMINAL_W - map_w) // 2,
+            (_NOMINAL_H - map_h) // 2,
+        )
+        map_image: Any = menu.add.image(new_image, padding=0, **FLOATING)
+        place_floating(map_image, scale, *self._map_pos)
+
+        current_location = _location_for_slug(self.client.map_manager.map_slug)
+        known = set(self.char.tracker.locations.keys())
+
+        # widget id -> display name; key <-> widget (for navigation)
+        self._pin_to_name = {}
+        self._key_to_widget = {}
+        self._widget_id_to_key = {}
+        self._selectable_keys = set()
+        # widget id -> nominal top-left of its cursor
+        self._pin_to_cursor: dict[str, tuple[int, int]] = {}
+
+        for x, y, key in data.map_data:
+            is_here = current_location == key
+            is_selectable = key in data.core or key in known
+            display_name = T.translate(key) if key in known else "???"
+            cursor_x, cursor_y = self._pin_cursor_pos(x, y)
+
+            if is_here:
+                player_icon = self._create_image("gfx/ui/menu/map_player.png")
+                player_icon.scale(scale, scale, smooth=False)
+                player: Any = menu.add.image(
+                    player_icon, padding=0, **FLOATING
+                )
+                place_floating(
+                    player,
+                    scale,
+                    cursor_x + _PLAYER_OFFSET[0],
+                    cursor_y + _PLAYER_OFFSET[1],
+                )
+
+            # Invisible selectable widget at the pin for cursor navigation;
+            # the cursor is drawn in draw() at the pin's position.
+            pin: Any = menu.add.label(
+                title=" ", selectable=is_selectable, padding=0, **FLOATING
+            )
+            pin.set_selection_effect(NoneSelection())
+            place_floating(pin, scale, cursor_x, cursor_y)
+            self._pin_to_name[pin.get_id()] = display_name
+            self._pin_to_cursor[pin.get_id()] = (cursor_x, cursor_y)
+            self._key_to_widget[key] = pin
+            self._widget_id_to_key[pin.get_id()] = key
+            if is_selectable:
+                self._selectable_keys.add(key)
+
+        # Name of the selected location, bottom right; see draw().
+        name_label: Any = menu.add.label(title="", **FLOATING)
+        self._name_label = name_label
+        self._name_shown: str | None = None
+
+        cursor_img = self._create_image("gfx/ui/menu/map_cross.png")
+        cursor_img.scale(scale, scale, smooth=False)
+        self._cursor_surface = cursor_img.get_surface()
+
+        title = add_pixel_title(menu, T.translate("app_map"), scale)
+        apply_pixel_shadow([title, self._name_label], scale)
+        snap_scrolling(menu, scale)
+
+        self._select_start(current_location)
+
+    def _select_start(self, current_location: str) -> None:
+        """Place the cursor on the player's current location if it's
+        selectable, otherwise on the first selectable core pin."""
         start = self._key_to_widget.get(current_location)
         if start is None or current_location not in self._selectable_keys:
             start = next(
@@ -207,6 +317,32 @@ class NuPhoneMap(PygameMenuState):
             )
         if start is not None:
             start.select(update_menu=True)
+
+    def _draw_pixel(self, surface: Surface) -> None:
+        """Draw the map, with the selected pin's name and cursor."""
+        scale = self.scale
+        selected = self.menu.get_selected_widget()
+        name = ""
+        if selected is not None:
+            name = self._pin_to_name.get(selected.get_id(), "")
+        if name != self._name_shown:
+            self._name_shown = name
+            label = self._name_label
+            label.set_title(name)
+            # Right-aligned: the rect's right edge at the screen's.
+            x = (_NOMINAL_W * scale - label.get_width()) // scale
+            place_floating(label, scale, x, _NAME_BOTTOM)
+
+        super().draw(surface)
+
+        if selected is not None:
+            cursor = self._pin_to_cursor.get(selected.get_id())
+            if cursor is not None:
+                menu_x, menu_y = self.menu.get_position()
+                surface.blit(
+                    self._cursor_surface,
+                    (menu_x + cursor[0] * scale, menu_y + cursor[1] * scale),
+                )
 
     def process_event(self, event: PlayerInput) -> PlayerInput | None:
         if not event.pressed:
@@ -238,6 +374,9 @@ class NuPhoneMap(PygameMenuState):
         return None  # consumed
 
     def draw(self, surface: Surface) -> None:
+        if self.pixel_perfect:
+            self._draw_pixel(surface)
+            return
         selected = self.menu.get_selected_widget()
         if selected is not None:
             name = self._pin_to_name.get(selected.get_id(), "")
@@ -265,6 +404,11 @@ class NuPhoneMap(PygameMenuState):
     ) -> None:
         self.char = character
         width, height = client.context.resolution
+        self.scale = client.context.scaling.scale_int(1)
+        locale = client.config.locale
+        # Arbata is drawn at its pixel size, so the app can sit on the
+        # nominal pixel grid; other locales' fonts can't.
+        self.pixel_perfect = uses_arbata(locale)
 
         super().__init__(client=client, height=height, width=width, **kwargs)
 
@@ -272,7 +416,14 @@ class NuPhoneMap(PygameMenuState):
         theme.scrollarea_position = POSITION_EAST
         theme.widget_alignment = ALIGN_CENTER
         theme.title = True
+        if self.pixel_perfect:
+            setup_pixel_app(
+                theme, BG_PHONE_MAP, locale, self.font_type, self.scale
+            )
         self._menu_config["theme"] = theme
 
-        self.add_menu_items(self.menu)
+        if self.pixel_perfect:
+            self._add_pixel_menu_items(self.menu)
+        else:
+            self.add_menu_items(self.menu)
         self.reset_theme()

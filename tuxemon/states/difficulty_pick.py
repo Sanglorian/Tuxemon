@@ -18,6 +18,7 @@ from tuxemon.menu.pixel_grid import (
     apply_arbata,
     apply_pixel_shadow,
     keep_on_grid,
+    pixel_highlight,
     setup_pixel_scrolling,
     uses_arbata,
 )
@@ -85,12 +86,7 @@ class DifficultyPickState(PygameMenuState):
 
         for level in self.difficulties:
             if self.pixel_perfect:
-                # A 1 nominal px box, 1 px out from each side of the entry.
-                selection = HighlightSelection(
-                    border_width=self.scale,
-                    margin_x=2 * self.scale,
-                    margin_y=0,
-                )
+                selection = pixel_highlight(self.scale)
                 self.menu.add.button(
                     title=T.translate(f"level_{level}"),
                     action=partial(self._handle_pick, level),

@@ -67,7 +67,12 @@ class PopInClamped:
             theme = menu.get_theme()
             if theme.scrollarea_position != SCROLLAREA_POSITION_NONE:
                 base_w += theme.scrollbar_thick
-        base_w = min(base_w, screen_w)
+        max_w = screen_w
+        if self.grid:
+            # Leave room for the frame, which is drawn outside the menu.
+            border_w, _border_h = menu.get_scrollarea().get_border_size()
+            max_w = (screen_w - 2 * border_w) // self.grid * self.grid
+        base_w = min(base_w, max_w)
         base_h = min(base_h, max_h)
 
         # Avoid zero scale

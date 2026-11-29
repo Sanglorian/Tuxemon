@@ -15,13 +15,17 @@ import types
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any
 
+from pygame.font import Font
 from pygame.rect import Rect
 from pygame.surface import Surface
 from pygame_menu.locals import ORIENTATION_VERTICAL
 from pygame_menu.utils import make_surface
+from pygame_menu.widgets.selection.highlight import HighlightSelection
 
 from tuxemon.config import LOCALE_FONT_MAP
 from tuxemon.menu.theme import TuxemonArrowSelection
+from tuxemon.platform.const.graphics import FONT_SIZE_ARBATA
+from tuxemon.platform.const.sizes import NATIVE_RESOLUTION
 from tuxemon.tools import transform_resource_filename
 
 if TYPE_CHECKING:
@@ -163,6 +167,58 @@ def add_pixel_underline(
         # Over shadowed text, so descenders' shadows don't break the line.
         prev=not shadow,
     )
+
+
+def pixel_highlight(scale: int) -> HighlightSelection:
+    """A selection box 1 nominal px thick, 1 px out from each side.
+
+    pygame_menu's default box is 1 screen px thick, with margins in screen
+    px, so it lands between nominal pixels.
+    """
+    return HighlightSelection(
+        border_width=scale, margin_x=2 * scale, margin_y=0
+    )
+
+
+# Space around a block of entries with highlight boxes inside a popup's
+# frame, in nominal px (left, top, right, bottom).
+PIXEL_HIGHLIGHT_MARGIN: tuple[int, int, int, int] = (2, 2, 2, 2)
+
+# Space between rows of sprite entries (sprite plus labels), in nominal px.
+PIXEL_ROW_GAP = 4
+
+
+# The menu frame (from the border image) on each side, in nominal px.
+MENU_FRAME_WIDTH = 6
+
+
+def columns_that_fit(
+    locale: LocaleConfig,
+    names: Iterable[str],
+    sprite_width: int,
+    max_columns: int,
+) -> int:
+    """How many columns of sprites over boxed names fit in a popup.
+
+    Widths are worked out in nominal px, from the screen's native width:
+    each column is as wide as its sprite or its name (with shadow, padding
+    and highlight box), whichever is wider.
+    """
+    font = Font(arbata_font(locale), FONT_SIZE_ARBATA)
+    _top, right, _bottom, left = ARBATA_COMPACT_PADDING
+    name_width = max((font.size(name)[0] for name in names), default=0)
+    # The shadow, padding and box (1 px out each side).
+    name_width += 1 + left + right + 2
+    column = max(name_width, sprite_width + left + right)
+    m_left, _m_top, m_right, _m_bottom = PIXEL_HIGHLIGHT_MARGIN
+    available = (
+        NATIVE_RESOLUTION[0]
+        - 2 * MENU_FRAME_WIDTH
+        - m_left
+        - m_right
+        - PIXEL_SCROLLBAR_WIDTH
+    )
+    return max(1, min(max_columns, available // column))
 
 
 def snap(value: int, scale: int) -> int:

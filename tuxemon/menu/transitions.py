@@ -42,6 +42,10 @@ class PopInClamped:
         self.grid = grid
         self.margin = margin
 
+    def set_size(self, width: int, height: int) -> None:
+        """Open to this size, rather than one measured from the entries."""
+        self._base_size = (width, height)
+
     def apply(
         self, menu: Menu, progress: float, context: DisplayContext
     ) -> None:

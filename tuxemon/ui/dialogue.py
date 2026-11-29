@@ -15,9 +15,10 @@ from tuxemon.user_config import CONFIG
 logger = logging.getLogger(__name__)
 
 LARGE_GUI_HEIGHT_RATIO = 0.4
-# The dialog box's size in nominal pixels (256 x 144 screen), so its edges
-# land on the pixel grid: room for three lines of Arbata.
-DIALOG_SIZE = (204, 48)
+# The dialog box's height in nominal pixels (256 x 144 screen), so its edges
+# land on the pixel grid: room for two lines of Arbata. It spans the full
+# width of the screen.
+DIALOG_HEIGHT = 37
 
 
 def scale_dialog_size(rect: Rect) -> Rect:
@@ -27,8 +28,7 @@ def scale_dialog_size(rect: Rect) -> Rect:
         new.height = int(rect.height * LARGE_GUI_HEIGHT_RATIO)
     else:
         scale = max(1, rect.width // NATIVE_RESOLUTION[0])
-        new.width = DIALOG_SIZE[0] * scale
-        new.height = DIALOG_SIZE[1] * scale
+        new.height = DIALOG_HEIGHT * scale
     return new
 
 

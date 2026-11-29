@@ -3,7 +3,11 @@
 import pytest
 from pygame.rect import Rect
 
-from tuxemon.ui.dialogue import calc_dialog_rect, resolve_reference_rect
+from tuxemon.ui.dialogue import (
+    DIALOG_HEIGHT,
+    calc_dialog_rect,
+    resolve_reference_rect,
+)
 from tuxemon.ui.text_alignment import DialogPosition
 
 
@@ -81,7 +85,9 @@ def test_calc_dialog_rect_right(screen_rect):
 def test_calc_dialog_rect_at_target(screen_rect):
     target = (100, 100)
     rect = calc_dialog_rect(screen_rect, DialogPosition.AT_TARGET, target)
-    assert rect.topleft == target
+    # The box spans the screen, so only the target's y can be honoured.
+    assert rect.top == target[1]
+    assert rect.left == screen_rect.left
 
 
 def test_calc_dialog_rect_at_target_invalid(screen_rect):
@@ -93,3 +99,21 @@ def test_calc_dialog_rect_at_target_invalid(screen_rect):
 def test_calc_dialog_rect_invalid_position(screen_rect):
     with pytest.raises(ValueError):
         calc_dialog_rect(screen_rect, "invalid_position")
+
+
+@pytest.mark.parametrize(
+    "size",
+    [
+        pytest.param((256, 144), id="native"),
+        pytest.param((1280, 720), id="720p"),
+        pytest.param((1920, 1080), id="1080p"),
+    ],
+)
+def test_calc_dialog_rect_spans_bottom_of_screen(size):
+    screen_rect = Rect((0, 0), size)
+    rect = calc_dialog_rect(screen_rect, DialogPosition.BOTTOM)
+    scale = size[0] // 256
+    assert rect.width == screen_rect.width
+    assert rect.left == screen_rect.left
+    assert rect.bottom == screen_rect.bottom
+    assert rect.height == DIALOG_HEIGHT * scale

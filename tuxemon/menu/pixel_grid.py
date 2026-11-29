@@ -192,16 +192,12 @@ PIXEL_ROW_GAP = 4
 MENU_FRAME_WIDTH = 6
 
 
-def columns_that_fit(
-    locale: LocaleConfig,
-    names: Iterable[str],
-    sprite_width: int,
-    max_columns: int,
+def column_width(
+    locale: LocaleConfig, names: Iterable[str], sprite_width: int
 ) -> int:
-    """How many columns of sprites over boxed names fit in a popup.
+    """The width, in nominal px, of a column of sprites over boxed names.
 
-    Widths are worked out in nominal px, from the screen's native width:
-    each column is as wide as its sprite or its name (with shadow, padding
+    Each column is as wide as its sprite or its name (with shadow, padding
     and highlight box), whichever is wider.
     """
     font = Font(arbata_font(locale), FONT_SIZE_ARBATA)
@@ -209,16 +205,45 @@ def columns_that_fit(
     name_width = max((font.size(name)[0] for name in names), default=0)
     # The shadow, padding and box (1 px out each side).
     name_width += 1 + left + right + 2
-    column = max(name_width, sprite_width + left + right)
-    m_left, _m_top, m_right, _m_bottom = PIXEL_HIGHLIGHT_MARGIN
-    available = (
-        NATIVE_RESOLUTION[0]
-        - 2 * MENU_FRAME_WIDTH
-        - m_left
-        - m_right
-        - PIXEL_SCROLLBAR_WIDTH
-    )
+    return max(name_width, sprite_width + left + right)
+
+
+def columns_that_fit(
+    locale: LocaleConfig,
+    names: Iterable[str],
+    sprite_width: int,
+    max_columns: int,
+    margin: tuple[int, int, int, int] = PIXEL_HIGHLIGHT_MARGIN,
+    scrollbar: bool = True,
+) -> int:
+    """How many columns of sprites over boxed names fit in a popup.
+
+    Widths are worked out in nominal px, from the screen's native width,
+    leaving room for the frame, ``margin`` and (optionally) a scrollbar.
+    """
+    column = column_width(locale, names, sprite_width)
+    m_left, _m_top, m_right, _m_bottom = margin
+    available = NATIVE_RESOLUTION[0] - 2 * MENU_FRAME_WIDTH - m_left - m_right
+    if scrollbar:
+        available -= PIXEL_SCROLLBAR_WIDTH
     return max(1, min(max_columns, available // column))
+
+
+def draw_pixel_art(
+    surface: Surface,
+    art: Iterable[str],
+    position: tuple[int, int],
+    scale: int,
+    color: Any,
+) -> None:
+    """Draw tiny pixel art, one string per row ("#" is filled), at scale."""
+    x0, y0 = position
+    for y, row in enumerate(art):
+        for x, pixel in enumerate(row):
+            if pixel == "#":
+                surface.fill(
+                    color, Rect(x0 + x * scale, y0 + y * scale, scale, scale)
+                )
 
 
 def snap(value: int, scale: int) -> int:
@@ -259,6 +284,10 @@ def _widget_block(widgets: list[Widget]) -> tuple[int, int, int, int]:
     for widget in widgets:
         # The rect with padding; get_position() is inside the padding.
         x, y, width, height = widget.get_rect()
+        if width == 0 or height == 0:
+            # Spacers (vertical margins, empty slots) draw nothing, and
+            # pygame_menu doesn't always place them.
+            continue
         m_top, m_left, m_bottom, m_right = (0, 0, 0, 0)
         if widget.is_selectable:
             m_top, m_left, m_bottom, m_right = (

@@ -46,6 +46,13 @@ LAYOUT_COORDINATES:
     # Line 2 typically shows HP bar or additional status info.
     hud_line1: [12, 11, 1, 1]  # top line: monster, lv, etc.
     hud_line2: [12, 19, 1, 1]  # second line: position hp_bar
+    # Pixel-font HUD text, in nominal px within the HUD image.
+    # hud_name: [left, top of capitals] of the monster's name, 2 px below
+    # the HUD's top border, which leaves room for descenders above the HP bar.
+    # hud_level: [inset from the image's right edge, top of the name's
+    # capitals] of the right end of the level, which sits on the name's line.
+    hud_name: [12, 9, 1, 1]
+    hud_level: [9, 9, 1, 1]
 
   # OPPONENT layout. Monster appears upper-right; HUD panel slides in from the left.
   # "Right" refers to where the monster stands, not the HUD.
@@ -68,6 +75,9 @@ LAYOUT_COORDINATES:
     # Text blit offsets within the HUD sprite image
     hud_line1: [5, 5, 1, 1]
     hud_line2: [5, 13, 1, 1]
+    # Pixel-font HUD text, as for LEFT_COMBAT.
+    hud_name: [5, 3, 1, 1]
+    hud_level: [12, 3, 1, 1]
 
   # Used only in 3-player battles (not double battles).
   CENTER_COMBAT:

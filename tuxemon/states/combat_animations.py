@@ -92,7 +92,9 @@ class CombatAnimations(Menu[None], ABC):
         self.combat_zone = CombatZone(self.client.context.rect)
         self.text_display = CombatTextDisplay(
             get_rect_func=self.hud_manager.get_rect,
-            shadow_text_func=self.shadow_text,
+            scaling=self.client.context.scaling,
+            locale=self.client.config.locale,
+            font_color=self.font_color,
         )
         self.background_sprite: Sprite | None = None
         self.monsters_just_leveled_up: dict[str, bool] = {}

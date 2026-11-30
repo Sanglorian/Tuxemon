@@ -1,0 +1,221 @@
+# SPDX-License-Identifier: GPL-3.0
+# Copyright (c) 2014-2026 William Edwards <shadowapex@gmail.com>, Benjamin Bean <superman2k5@gmail.com>
+"""
+Text drawn on the nominal 256 x 144 pixel grid.
+
+The pixel fonts (Arbata, Minimal3x5) only render crisply at their design
+size. Text is drawn unscaled onto a nominal surface, which is then scaled up
+whole, so every glyph pixel lands on a whole block of screen pixels.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from pygame import SRCALPHA
+from pygame.font import Font
+from pygame.rect import Rect
+from pygame.surface import Surface
+
+from tuxemon.graphics import ColorLike, scale_surface
+from tuxemon.ui.text import TextArea
+
+if TYPE_CHECKING:
+    from tuxemon.scaling import ScalingStrategy
+
+# A capital letter, used to find where a font's capitals start.
+CAP_REFERENCE = "H"
+
+
+def ink_width(font: Font, text: str) -> int:
+    """Width of the glyphs (not the font's spacing) of ``text``."""
+    return font.render(text, False, (0, 0, 0)).get_bounding_rect().width
+
+
+def blit_ink(
+    surface: Surface,
+    font: Font,
+    text: str,
+    top: int,
+    left: int | None = None,
+    right: int | None = None,
+    color: ColorLike = (0, 0, 0),
+) -> None:
+    """Draw text so its glyphs (not the font's empty rows) start at ``top``,
+    and start at ``left`` or end at ``right``, in ``color``."""
+    image = font.render(text, False, color)
+    ink = image.get_bounding_rect()
+    x = left - ink.left if left is not None else (right or 0) - ink.right
+    surface.blit(image, (x, top - ink.top))
+
+
+def cap_offset(font: Font) -> int:
+    """Rows above a capital letter in the font's rendered lines."""
+    return font.render(CAP_REFERENCE, False, (0, 0, 0)).get_bounding_rect().top
+
+
+def blit_text(
+    surface: Surface,
+    font: Font,
+    text: str,
+    cap_top: int,
+    left: int | None = None,
+    right: int | None = None,
+    color: ColorLike = (0, 0, 0),
+) -> int:
+    """
+    Draw text so its capitals start at ``cap_top`` and its glyphs start at
+    ``left`` or end at ``right``. Unlike blit_ink, text with no capitals or
+    with descenders sits on the same line as any other text.
+
+    Returns the width of the glyphs drawn.
+    """
+    if not text:
+        return 0
+    image = font.render(text, False, color)
+    ink = image.get_bounding_rect()
+    x = left - ink.left if left is not None else (right or 0) - ink.right
+    surface.blit(image, (x, cap_top - cap_offset(font)))
+    return ink.width
+
+
+def render_label(
+    font: Font,
+    text: str,
+    color: ColorLike,
+    height: int,
+    scale: int,
+) -> Surface:
+    """
+    A label ``height`` nominal px tall, its capitals on the top row and its
+    glyphs starting at the left edge, scaled up by ``scale``.
+    """
+    width = max(1, ink_width(font, text))
+    nominal = Surface((width, height), SRCALPHA)
+    blit_text(nominal, font, text, cap_top=0, left=0, color=color)
+    return scale_surface(nominal, scale)
+
+
+def wrap_text(font: Font, text: str, max_width: int) -> list[str]:
+    """Break text into lines no wider than ``max_width`` nominal px.
+
+    Explicit newlines start a new line. A word wider than a whole line is
+    left on a line of its own.
+    """
+    lines: list[str] = []
+    for paragraph in text.split("\n"):
+        line = ""
+        for word in paragraph.split(" "):
+            candidate = f"{line} {word}" if line else word
+            if line and font.size(candidate)[0] > max_width:
+                lines.append(line)
+                line = word
+            else:
+                line = candidate
+        lines.append(line)
+    return lines
+
+
+class PixelTextArea(TextArea):
+    """
+    A text area that types its text out on the nominal pixel grid.
+
+    Lines sit ``line_pitch`` nominal px apart, with the first line's
+    capitals ``origin`` px from the area's top left. The area shows up to
+    ``max_lines`` lines: longer text is split into pages with paginate, and
+    the alert manager shows them one at a time.
+    """
+
+    def __init__(
+        self,
+        font: Font,
+        font_color: ColorLike,
+        rect: Rect,
+        scaling: ScalingStrategy,
+        origin: tuple[int, int],
+        line_pitch: int,
+        max_width: int,
+        max_lines: int,
+    ) -> None:
+        super().__init__(
+            font=font, font_color=font_color, rect=rect, scaling=scaling
+        )
+        self.scale = scaling.scale_int(1)
+        self.origin = origin
+        self.line_pitch = line_pitch
+        self.max_width = max_width
+        self.max_lines = max_lines
+        self._lines: list[str] = []
+        self._shown = 0
+
+    def paginate(self, text: str) -> list[str]:
+        """Split text into pages of at most ``max_lines`` wrapped lines."""
+        lines = wrap_text(self.font, text, self.max_width)
+        return [
+            "\n".join(lines[start : start + self.max_lines])
+            for start in range(0, len(lines), self.max_lines)
+        ]
+
+    @property
+    def _length(self) -> int:
+        return sum(len(line) for line in self._lines)
+
+    def _wrap(self) -> None:
+        lines = wrap_text(self.font, self._text, self.max_width)
+        # Text set directly (not paged by the alert manager) shows its
+        # first page.
+        self._lines = lines[: self.max_lines]
+
+    def _render_static_text(self) -> None:
+        self._wrap()
+        self._shown = self._length
+        self._redraw()
+
+    def _start_text_animation(self) -> None:
+        self._wrap()
+        self._shown = 0
+        self.drawing_text = True
+        self._redraw()
+
+    def __next__(self) -> None:
+        if not self.animated or not self.drawing_text:
+            self.drawing_text = False
+            raise StopIteration
+        if self._shown >= self._length:
+            # Like TextArea, finish on the call after the last character.
+            self.drawing_text = False
+            raise StopIteration
+        self._shown += 1
+        self._redraw()
+
+    def _redraw(self) -> None:
+        width, height = self.rect.size
+        nominal = Surface(
+            (width // self.scale, height // self.scale), SRCALPHA
+        )
+
+        # Split the characters shown so far over the lines.
+        visible: list[str] = []
+        remaining = self._shown
+        for line in self._lines:
+            if remaining <= 0:
+                break
+            visible.append(line[:remaining])
+            remaining -= len(line)
+
+        left, top = self.origin
+        rows_above_caps = cap_offset(self.font)
+        for row, text in enumerate(visible):
+            # Place each line by its whole text's glyph edge, so the line
+            # doesn't shift sideways as it is typed.
+            full = self.font.render(self._lines[row], False, (0, 0, 0))
+            image = self.font.render(text, False, self.font_color)
+            nominal.blit(
+                image,
+                (
+                    left - full.get_bounding_rect().left,
+                    top + row * self.line_pitch - rows_above_caps,
+                ),
+            )
+
+        self.image = scale_surface(nominal, self.scale)

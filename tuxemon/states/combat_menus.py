@@ -6,16 +6,22 @@ import logging
 from collections import defaultdict
 from collections.abc import Callable, Generator
 from functools import partial
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, TypeVar
 
 from pygame import SRCALPHA
+from pygame.font import Font
 from pygame.rect import Rect
 from pygame.surface import Surface
 from pygame.transform import scale as pg_scale
 
 from tuxemon.combat.menu_visibility import MenuProfiles
 from tuxemon.db import EffectPhase, SpeedLabel, State
-from tuxemon.graphics import load_and_scale, load_image
+from tuxemon.graphics import (
+    ColorLike,
+    load_and_scale,
+    load_image,
+    scale_surface,
+)
 from tuxemon.item.filter import ItemFilter
 from tuxemon.locale.locale import T
 from tuxemon.menu.interface import MenuItem
@@ -25,9 +31,24 @@ from tuxemon.sprite import Sprite
 from tuxemon.states.item_menu import ItemMenuState
 from tuxemon.states.monster_menu import MonsterMenuState
 from tuxemon.technique.technique import Technique
-from tuxemon.tools import fix_measure, open_dialog
+from tuxemon.tools import open_dialog
+from tuxemon.ui.combat_bar import (
+    ACTION_COLUMNS,
+    ACTION_PANEL_RECT,
+    BAR_RECT,
+    CURSOR_GAP,
+    CURSOR_RAISE,
+    LABEL_HEIGHT,
+    STAT_LABEL_COLOR,
+    TECHNIQUE_COLUMNS,
+    UNAVAILABLE_COLOR,
+    arbata_font,
+    bar_cells,
+    make_bar_text_area,
+    minimal_font,
+)
 from tuxemon.ui.graphic_box import GraphicBox
-from tuxemon.ui.text import TextArea
+from tuxemon.ui.pixel_text import blit_text, render_label
 
 if TYPE_CHECKING:
     from tuxemon.base_client import BaseClient
@@ -40,9 +61,85 @@ logger = logging.getLogger(__name__)
 
 
 MenuGameObj = Callable[[], None]
+ItemT = TypeVar("ItemT")
+
+# The technique details pop-up, above the bar on the left, in nominal px.
+DETAILS_RECT = (0, 74, 104, 34)
+DETAILS_BORDER = "gfx/borders/borders-thin.png"
+# Inside the pop-up: the top left of the range badge's row, the right edge
+# of the speed icon, the gap after the range badge and between type icons,
+# and the stats' rows (capital tops) and columns.
+DETAILS_ICONS_POS = (7, 5)
+DETAILS_ICONS_RIGHT = 97
+DETAILS_ICON_GAP = 3
+DETAILS_TYPE_GAP = 1
+DETAILS_STAT_ROWS = (18, 24)
+DETAILS_STAT_COLUMNS = (7, 57)
+DETAILS_LABEL_GAP = 3
 
 
-class MainCombatMenuState(PopUpMenu[MenuGameObj]):
+class BarGridMenu(Menu[ItemT]):
+    """
+    A menu of up to four labels in a 2 x 2 grid on the bottom bar's rows.
+
+    Labels are drawn at nominal size in Arbata and scaled up whole, and the
+    cursor jumps between them, so everything stays on the pixel grid.
+    """
+
+    name: ClassVar[str] = "BarGridMenu"
+    # (left, capital top) of each label, in nominal px.
+    cells: ClassVar[list[tuple[int, int]]] = []
+
+    def __init__(self, client: BaseClient, **kwargs: Any) -> None:
+        super().__init__(client=client, **kwargs)
+        scale_int = self.client.context.scaling.scale_int
+        arrow = self.cursor_controller.arrow
+        arrow.x_offset = -scale_int(CURSOR_GAP)
+        # Items are LABEL_HEIGHT tall, so their midleft is half that below
+        # the capitals; the arrow's top sits CURSOR_RAISE above them.
+        arrow.y_offset = (
+            arrow.rect.height // 2
+            - scale_int(CURSOR_RAISE)
+            - scale_int(LABEL_HEIGHT) // 2
+        )
+
+    def setup_resources(self) -> None:
+        super().setup_resources()
+        self.label_font: Font = arbata_font(self.client.config.locale)
+
+    def render_label(
+        self, text: str, color: ColorLike | None = None
+    ) -> Surface:
+        return render_label(
+            self.label_font,
+            text,
+            color or self.font_color,
+            LABEL_HEIGHT,
+            self.client.context.scaling.scale_int(1),
+        )
+
+    def calc_menu_items_rect(self) -> Rect:
+        # Labels are placed by cells, in screen coordinates.
+        return Rect((0, 0), self.client.context.resolution)
+
+    def arrange_items(self) -> None:
+        super().arrange_items()
+        scale_point = self.client.context.scaling.scale_point
+        items = list(self.menu_items)
+        if len(items) > len(self.cells):
+            logger.warning(
+                f"{self.name} has room for {len(self.cells)} items, "
+                f"not {len(items)}"
+            )
+        for item, cell in zip(items, self.cells):
+            item.rect.topleft = scale_point(cell)
+
+    def change_selection(self, index: int, animate: bool = True) -> None:
+        # The cursor jumps, so it never stops between pixels.
+        super().change_selection(index, animate=False)
+
+
+class MainCombatMenuState(BarGridMenu[MenuGameObj], PopUpMenu[MenuGameObj]):
     """
     Main menu for combat: Fight, Item, Swap, Run
 
@@ -53,6 +150,7 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
     name: ClassVar[str] = "MainCombatMenuState"
     escape_key_exits = False
     columns = 2
+    cells = bar_cells(ACTION_COLUMNS)
 
     def __init__(
         self,
@@ -87,38 +185,9 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
         message = T.format("combat_monster_choice", params)
         self.event_bus.publish("combat_dialog", message=message)
 
-        self.type_icon_sprites: list[Sprite] = []
-        self.text_sprites: dict[str, Sprite] = {}
-        self.range_icon_sprite: Sprite | None = None
-        self.speed_icon_sprite: Sprite | None = None
-
-    def _clear_tech_overlay(self) -> None:
-        """Remove technique icons/text from the overlay."""
-        if self.range_icon_sprite and self.range_icon_sprite in self.sprites:
-            self.sprites.remove(self.range_icon_sprite)
-        self.range_icon_sprite = None
-
-        if self.speed_icon_sprite and self.speed_icon_sprite in self.sprites:
-            self.sprites.remove(self.speed_icon_sprite)
-        self.speed_icon_sprite = None
-
-        for spr in self.type_icon_sprites:
-            if spr in self.sprites:
-                self.sprites.remove(spr)
-        self.type_icon_sprites.clear()
-
-        for spr in self.text_sprites.values():
-            if spr in self.sprites:
-                self.sprites.remove(spr)
-        self.text_sprites.clear()
-
     def calculate_menu_rectangle(self) -> Rect:
-        rect_screen = self.client.context.rect.copy()
-        menu_width = fix_measure(rect_screen.w, 102 / 256)
-        menu_height = fix_measure(rect_screen.h, 36 / 144)
-        rect = Rect(0, 0, menu_width, menu_height)
-        rect.bottomright = rect_screen.w, rect_screen.h
-        return rect
+        scaling = self.client.context.scaling
+        return Rect(scaling.scale_tuple(ACTION_PANEL_RECT))
 
     def get_menu_profile(self) -> tuple[dict[str, str], dict[str, bool]]:
         if self.combat_session.is_trainer_battle:
@@ -150,11 +219,11 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
         for key, method_name in menu_map.items():
             callback = getattr(self, method_name)
             visible = visibility_map.get(key, False)
-            foreground = self.unavailable_color if not visible else None
+            foreground = UNAVAILABLE_COLOR if not visible else None
 
             yield MenuItem(
-                self.shadow_text(T.translate(key).upper(), fg=foreground),
-                T.translate(key).upper(),
+                self.render_label(T.translate(key), foreground),
+                T.translate(key),
                 None,
                 callback,
                 visible,
@@ -347,197 +416,14 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
         """Open menus to choose a Technique to use."""
 
         def choose_technique() -> None:
-            usable_moves = self.monster.moves.get_usable_moves(
-                self.session, self.opponents
+            menu = CombatTechniqueMenuState(
+                self.client,
+                session=self.session,
+                monster=self.monster,
+                opponents=self.opponents,
             )
-
-            menu: Menu[Any] = self.client.push_state(Menu(self.client))
-            menu.shrink_to_items = True
-
-            # No usable moves → show only fallback/skip
-            if not usable_moves:
-                fallback_moves = self.monster.moves.get_fallback_moves()
-                for fb in fallback_moves:
-                    menu.add(
-                        MenuItem(self.shadow_text(fb.name), None, None, fb)
-                    )
-
-            # Normal case → show all moves with enabled/disabled state
-            else:
-                for tech in self.monster.moves.get_moves():
-                    usable = any(
-                        tech.can_use(self.session, opponent)
-                        for opponent in self.opponents
-                    )
-
-                    if not usable:
-                        if tech.is_recharging:
-                            tech_name = (
-                                f"{tech.name} ({tech.cooldown.remaining})"
-                            )
-                        else:
-                            tech_name = tech.name
-                        tech_color = self.unavailable_color
-                        tech_enabled = False
-                    else:
-                        tech_name = tech.name
-                        tech_color = None
-                        tech_enabled = True
-
-                    tech_image = self.shadow_text(tech_name, fg=tech_color)
-                    item = MenuItem(tech_image, None, None, tech, tech_enabled)
-                    menu.add(item)
-
-            # Update selected_index to the first enabled item
-            enabled_items = [
-                i for i, item in enumerate(menu.menu_items) if item.enabled
-            ]
-            if enabled_items:
-                menu.selected_index = enabled_items[0]
-
-            # position the new menu
-            menu.anchor("bottom", self.rect.top)
-            menu.anchor("right", self.client.context.rect.right)
-
-            # set next menu after the selection is made
             menu.on_selection_callback = choose_target
-
-            def show() -> None:
-                # Clear the combat dialog so the old "What will X do?" text disappears
-                self.event_bus.publish(
-                    "combat_dialog", message="", dialog_speed="max"
-                )
-
-                screen_w, screen_h = self.client.context.resolution
-
-                # --- Clear old sprites if they exist ---
-                self._clear_tech_overlay()
-
-                # --- Technique reference ---
-                tech = menu.get_selected_item()
-                assert tech
-                technique: Technique = tech.game_object
-
-                # --- Draw type icons ---
-                if technique.types.current:
-                    for i, t in enumerate(technique.types.current[:2]):
-                        path = f"gfx/ui/icons/element/{t.slug}_type_small.png"
-                        try:
-                            icon_surface = load_and_scale(path, self.factor)
-                            spr = Sprite()
-                            spr.image = icon_surface
-                            spr.rect = spr.image.get_rect()
-
-                            # Position independently on grid
-                            if i == 0:
-                                spr.rect.topleft = (
-                                    fix_measure(screen_w, 132 / 256),
-                                    fix_measure(screen_h, 126 / 144),
-                                )
-                            else:
-                                spr.rect.topleft = (
-                                    fix_measure(screen_w, 142 / 256),
-                                    fix_measure(screen_h, 126 / 144),
-                                )
-
-                            self.sprites.add(spr, layer=200)
-                            self.type_icon_sprites.append(spr)
-                        except Exception as e:
-                            logger.error(
-                                f"Could not load type icon {path}: {e}"
-                            )
-
-                # --- Draw range icon ---
-                path = f"gfx/ui/icons/range/{technique.range.name.lower()}.png"
-                try:
-                    surf = load_and_scale(path, self.factor)
-                    spr = Sprite()
-                    spr.image = surf
-                    spr.rect = surf.get_rect()
-                    spr.rect.topleft = (
-                        fix_measure(screen_w, 7 / 256),
-                        fix_measure(screen_h, 121 / 144),
-                    )
-                    self.sprites.add(spr, layer=200)
-                    self.range_icon_sprite = spr
-                except Exception as e:
-                    logger.error(f"Could not load range icon {path}: {e}")
-
-                # --- Draw speed icon ---
-                speed_label = SpeedLabel.from_numeric(technique.speed)
-                speed_val = speed_label.value
-
-                path = f"gfx/ui/icons/speed/{speed_val}.png"
-                try:
-                    surf = load_and_scale(path, self.factor)
-                    spr = Sprite()
-                    spr.image = surf
-                    spr.rect = surf.get_rect()
-                    spr.rect.topleft = (
-                        fix_measure(screen_w, 135 / 256),
-                        fix_measure(screen_h, 113 / 144),
-                    )
-                    self.sprites.add(spr, layer=200)
-                    self.speed_icon_sprite = spr
-                except Exception as e:
-                    logger.error(f"Could not load speed icon {path}: {e}")
-
-                # --- Draw text labels ---
-                font = self.font
-                scaled_pow = int(technique.power * (7 + self.monster.level))
-
-                text_lines = {
-                    "accuracy": f"{T.translate('technique_accuracy')} {int(technique.accuracy * 100)}%",
-                    "recharge": f"{T.translate('technique_recharge')} {technique.cooldown.duration} {T.translate('technique_turns')}",
-                }
-
-                # Only add Power if it's not zero
-                if scaled_pow > 0:
-                    text_lines["power"] = (
-                        f"{T.translate('technique_power')} {scaled_pow}"
-                    )
-
-                for key, line in text_lines.items():
-                    surf = font.render(line, True, (0, 0, 0))  # black text
-                    spr = Sprite()
-                    spr.image = surf
-                    spr.rect = surf.get_rect()
-
-                    # Independent positioning (you can tweak these individually)
-                    if key == "accuracy":
-                        spr.rect.topleft = (
-                            fix_measure(screen_w, 7 / 256),
-                            fix_measure(screen_h, 114 / 144),
-                        )
-                    elif key == "power":
-                        spr.rect.topleft = (
-                            fix_measure(screen_w, 44 / 256),
-                            fix_measure(screen_h, 123 / 144),
-                        )
-                    elif key == "recharge":
-                        spr.rect.topleft = (
-                            fix_measure(screen_w, 7 / 256),
-                            fix_measure(screen_h, 133 / 144),
-                        )
-
-                    self.sprites.add(spr, layer=200)
-                    self.text_sprites[key] = spr
-
-            def hide() -> None:
-                # Clear all technique overlay sprites
-                self._clear_tech_overlay()
-
-                # Restore the original combat prompt
-                params = {"name": self.monster.name}
-                message = T.format("combat_monster_choice", params)
-                self.event_bus.publish(
-                    "combat_dialog", message=message, dialog_speed="max"
-                )
-
-            menu.on_menu_selection_change_callback = show
-            menu.on_close_callback = hide
-            menu.on_menu_selection_change()
-            menu.on_close()
+            self.client.push_state(menu)
 
         def choose_target(menu_item: MenuItem[Technique]) -> None:
             # open menu to choose target of technique
@@ -596,10 +482,155 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
             # close all the open menus
             if len(self.opponents) > 1:
                 self.client.remove_state_by_name("CombatTargetMenuState")
-            self.client.remove_state_by_name("Menu")
+            self.client.remove_state_by_name("CombatTechniqueMenuState")
             self.client.pop_state(self)
 
         choose_technique()
+
+
+class CombatTechniqueMenuState(BarGridMenu[Technique]):
+    """
+    The monster's techniques, in a 2 x 2 grid across the whole bottom bar,
+    with the selected one's details in a pop-up above the bar.
+    """
+
+    name: ClassVar[str] = "CombatTechniqueMenuState"
+    columns = 2
+    cells = bar_cells(TECHNIQUE_COLUMNS)
+
+    def __init__(
+        self,
+        client: BaseClient,
+        session: Session,
+        monster: Monster,
+        opponents: list[Monster],
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(client=client, **kwargs)
+        self.rect = Rect(self.client.context.scaling.scale_tuple(BAR_RECT))
+        self.session = session
+        self.monster = monster
+        self.opponents = opponents
+        self.details = Sprite()
+        self.details.image = Surface((1, 1), SRCALPHA)
+        self.details.rect = Rect(0, 0, 1, 1)
+        self.sprites.add(self.details, layer=200)
+        self.stats_font = minimal_font(self.client.config.locale)
+        self.details_border = GraphicBox(
+            Rect(0, 0, 1, 1),
+            load_image(DETAILS_BORDER),
+            color=self.background_color,
+        )
+
+    def initialize_items(self) -> Generator[MenuItem[Technique], None, None]:
+        usable_moves = self.monster.moves.get_usable_moves(
+            self.session, self.opponents
+        )
+
+        # No usable moves: offer only the fallbacks (such as skipping).
+        if not usable_moves:
+            for fallback in self.monster.moves.get_fallback_moves():
+                yield MenuItem(
+                    self.render_label(fallback.name), None, None, fallback
+                )
+            return
+
+        for tech in self.monster.moves.get_moves():
+            usable = any(
+                tech.can_use(self.session, opponent)
+                for opponent in self.opponents
+            )
+            label = tech.name
+            if not usable and tech.is_recharging:
+                label = f"{tech.name} ({tech.cooldown.remaining})"
+            color = None if usable else UNAVAILABLE_COLOR
+            yield MenuItem(
+                self.render_label(label, color), None, None, tech, usable
+            )
+
+    def on_menu_selection_change(self) -> None:
+        super().on_menu_selection_change()
+        item = self.get_selected_item()
+        if item is None:
+            return
+        scaling = self.client.context.scaling
+        self.details.image = scale_surface(
+            self.render_details(item.game_object), scaling.scale_int(1)
+        )
+        self.details.rect = self.details.image.get_rect(
+            topleft=scaling.scale_point(DETAILS_RECT[:2])
+        )
+
+    def render_details(self, technique: Technique) -> Surface:
+        """The details pop-up for a technique, at nominal size."""
+        size = DETAILS_RECT[2:]
+        surface = Surface(size, SRCALPHA)
+        box = Rect((0, 0), size)
+        self.details_border.draw(surface, box)
+
+        left, top = DETAILS_ICONS_POS
+        x = left
+        range_icon = load_icon(
+            f"gfx/ui/icons/range/{technique.range.name.lower()}.png"
+        )
+        if range_icon:
+            surface.blit(range_icon, (x, top + 1))
+            x += range_icon.get_width() + DETAILS_ICON_GAP
+
+        for element in technique.types.current[:2]:
+            icon = load_icon(
+                f"gfx/ui/icons/element/{element.slug}_type_small.png"
+            )
+            if icon:
+                surface.blit(icon, (x, top - 1))
+                x += icon.get_width() + DETAILS_TYPE_GAP
+
+        speed = SpeedLabel.from_numeric(technique.speed).value
+        speed_icon = load_icon(f"gfx/ui/icons/speed/{speed}.png")
+        if speed_icon:
+            surface.blit(
+                speed_icon,
+                speed_icon.get_rect(topright=(DETAILS_ICONS_RIGHT, top)),
+            )
+
+        power = int(technique.power * (7 + self.monster.level))
+        # (label, value, row, column): Accuracy alone on the top row, so
+        # the spelled-out labels fit two to a row below it.
+        stats = (
+            ("technique_accuracy", f"{int(technique.accuracy * 100)}%", 0, 0),
+            ("technique_power", str(power) if power > 0 else "-", 1, 0),
+            ("technique_recharge", str(technique.cooldown.duration), 1, 1),
+        )
+        for key, value, row, column in stats:
+            stat_left = DETAILS_STAT_COLUMNS[column]
+            stat_top = DETAILS_STAT_ROWS[row]
+            label = T.translate(key).upper()
+            label_width = blit_text(
+                surface,
+                self.stats_font,
+                label,
+                cap_top=stat_top,
+                left=stat_left,
+                color=STAT_LABEL_COLOR,
+            )
+            blit_text(
+                surface,
+                self.stats_font,
+                value,
+                cap_top=stat_top,
+                left=stat_left + label_width + DETAILS_LABEL_GAP,
+                color=self.font_color,
+            )
+        return surface
+
+
+def load_icon(path: str) -> Surface | None:
+    """An unscaled icon, or None (logged) if it can't be loaded."""
+    try:
+        return load_image(path)
+    except Exception as e:
+        logger.error(f"Could not load icon {path}: {e}")
+        return None
 
 
 class CombatTargetMenuState(Menu[Monster]):
@@ -673,16 +704,19 @@ class CombatTargetMenuState(Menu[Monster]):
         sprite = self.combat.sprite_map.get_sprite(monster)
         if sprite is None:
             raise KeyError(f"Sprite not found for entity: {monster.name}")
-        item = MenuItem(self.surface, None, monster.name, monster)
+        prompt = T.format(
+            "combat_target_prompt",
+            {"name": self.technique.name, "target": monster.name},
+        )
+        item = MenuItem(self.surface, None, prompt, monster)
         item.rect = sprite.rect.copy()
         item.rect.inflate_ip(self.factor, self.factor)
         return item
 
     def _create_menu(self) -> None:
         """Sets up the menu UI."""
-        rect_screen = self.client.context.rect.copy()
-        rect = Rect(0, 0, rect_screen.w // 2, rect_screen.h // 4)
-        rect.bottomright = rect_screen.w, rect_screen.h
+        scaling = self.client.context.scaling
+        rect = Rect(scaling.scale_tuple(BAR_RECT))
 
         self.window = GraphicBox(
             rect,
@@ -691,11 +725,9 @@ class CombatTargetMenuState(Menu[Monster]):
         )
         self.sprites.add(self.window, layer=100)
 
-        self.text_area = TextArea(
-            font=self.font,
-            font_color=self.font_color,
-            rect=self.window.inner_rect,
-            scaling=self.client.context.scaling,
+        # The prompt goes on the bar's rows, like the combat dialog.
+        self.text_area = make_bar_text_area(
+            self.client.config.locale, self.font_color, scaling
         )
         self.sprites.add(self.text_area, layer=100)
 

@@ -39,6 +39,7 @@ from tuxemon.ui.menu_options import (
     create_choice_options,
     create_yes_no_options,
 )
+from tuxemon.ui.pixel_text import blit_ink, ink_width
 from tuxemon.ui.text import TextArea
 
 if TYPE_CHECKING:
@@ -801,28 +802,6 @@ class MonsterSlotBorder:
             surface.fill(
                 stripe, (inner.left, inner.bottom - row, inner.width, 1)
             )
-
-
-def ink_width(font: Font, text: str) -> int:
-    """Width of the glyphs (not the font's spacing) of ``text``."""
-    return font.render(text, False, (0, 0, 0)).get_bounding_rect().width
-
-
-def blit_ink(
-    surface: Surface,
-    font: Font,
-    text: str,
-    top: int,
-    left: int | None = None,
-    right: int | None = None,
-    color: ColorLike = (0, 0, 0),
-) -> None:
-    """Draw text so its glyphs (not the font's empty rows) start at ``top``,
-    and start at ``left`` or end at ``right``, in ``color``."""
-    image = font.render(text, False, color)
-    ink = image.get_bounding_rect()
-    x = left - ink.left if left is not None else (right or 0) - ink.right
-    surface.blit(image, (x, top - ink.top))
 
 
 class MonsterSlotRenderer:

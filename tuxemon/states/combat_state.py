@@ -73,10 +73,10 @@ from tuxemon.states.monster_menu import MonsterMenuState
 from tuxemon.status.status import Status
 from tuxemon.technique.technique import Technique
 from tuxemon.tools import assert_never
+from tuxemon.ui.combat_bar import BAR_RECT, make_bar_text_area
 from tuxemon.ui.combat_notifier import CombatNotifier, TextAnimationManager
 from tuxemon.ui.graphic_box import GraphicBox
 from tuxemon.ui.method_animation import MethodAnimationCache
-from tuxemon.ui.text import TextArea
 from tuxemon.ui.text_alignment import HorizontalAlignment
 from tuxemon.user_config import CONFIG
 
@@ -125,7 +125,9 @@ class WaitForInputState(State):
 
     def process_event(self, event: PlayerInput) -> PlayerInput | None:
         if event.pressed and event.button == buttons.A:
-            self.client.pop_state(self)
+            # Turn the dialog's page first, if it has one waiting.
+            if not self.client.alert_manager.advance_page():
+                self.client.pop_state(self)
         return None
 
 
@@ -233,6 +235,9 @@ class CombatState(CombatAnimations):
         if self.text_anim.is_animating():
             return True
 
+        if self.dialog.is_awaiting_advance():
+            return True
+
         cs = self.client.current_state
         if cs and cs.name in {"WaitForInputState", "LevelUpSummaryState"}:
             return True
@@ -242,8 +247,21 @@ class CombatState(CombatAnimations):
     def update(self, dt: float) -> None:
         """Update the combat state."""
         super().update(dt)
+        # Hold the battle while a page of the dialog waits to be read.
+        if self.dialog.is_awaiting_advance():
+            return
         self.text_anim.update_text_animation(dt)
         self.update_combat_phase()
+
+    def process_event(self, event: PlayerInput) -> PlayerInput | None:
+        # The action button turns the dialog's page when one is waiting.
+        if (
+            event.pressed
+            and event.button == buttons.A
+            and self.dialog.advance_page()
+        ):
+            return None
+        return super().process_event(event)
 
     def transition_phase(self, phase: CombatPhase) -> None:
         """
@@ -380,19 +398,15 @@ class CombatState(CombatAnimations):
 
     def create_combat_dialog(self) -> None:
         """Create the area where battle messages are displayed."""
-        rect_screen = self.client.context.rect.copy()
-        rect = Rect(0, 0, rect_screen.w, rect_screen.h // 4)
-        rect.bottomright = rect_screen.w, rect_screen.h
+        scaling = self.client.context.scaling
+        rect = Rect(scaling.scale_tuple(BAR_RECT))
         border = load_and_scale(self.borders_filename)
         dialog_box = GraphicBox(
             rect=rect, border=border, color=self.background_color
         )
 
-        self.text_area = TextArea(
-            font=self.font,
-            font_color=self.font_color,
-            rect=dialog_box.inner_rect,
-            scaling=self.client.context.scaling,
+        self.text_area = make_bar_text_area(
+            self.client.config.locale, self.font_color, scaling
         )
         self.show_combat_dialog(dialog_box, self.text_area)
 

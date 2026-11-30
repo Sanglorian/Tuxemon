@@ -160,6 +160,14 @@ class TextArea(Sprite):
         else:
             self._render_static_text()
 
+    def paginate(self, text: str) -> list[str]:
+        """
+        Split text into the pages this area shows one at a time.
+
+        A plain text area shows all its text at once, so it has one page.
+        """
+        return [text]
+
     def set_overflow_behavior(self, behavior: TextOverflow) -> None:
         self.overflow_behavior = behavior
 

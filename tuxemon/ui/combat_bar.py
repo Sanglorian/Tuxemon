@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: GPL-3.0
+# Copyright (c) 2014-2026 William Edwards <shadowapex@gmail.com>, Benjamin Bean <superman2k5@gmail.com>
+"""
+Layout of the battle screen's bottom bar, in nominal pixels on the
+256 x 144 screen.
+
+The bar holds two rows of text 12 px apart. The dialog, the action menu,
+the technique menu and the target prompt all put their text on these rows,
+so moving between them never shifts a line.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from pygame.font import Font
+from pygame.rect import Rect
+
+from tuxemon.constants.asset_loader import fetch_asset
+from tuxemon.graphics import ColorLike
+from tuxemon.platform.const.graphics import FONT_SIZE_ARBATA, FONT_SIZE_BIGGEST
+from tuxemon.ui.pixel_text import PixelTextArea
+
+if TYPE_CHECKING:
+    from tuxemon.config import LocaleConfig
+    from tuxemon.scaling import ScalingStrategy
+
+# The bar across the bottom of the screen.
+BAR_RECT = (0, 108, 256, 36)
+# Tops of the capitals of the bar's two rows of text.
+BAR_ROWS = (116, 128)
+LINE_PITCH = BAR_ROWS[1] - BAR_ROWS[0]
+# Left edge of dialog text, and how wide a line of it may run.
+DIALOG_LEFT = 8
+DIALOG_WIDTH = BAR_RECT[2] - 2 * DIALOG_LEFT
+
+# The action menu's panel, on the right of the bar, and the left edges of
+# its two columns of labels.
+ACTION_PANEL_RECT = (154, 108, 102, 36)
+ACTION_COLUMNS = (167, 208)
+# The technique menu's two columns of names, across the whole bar.
+TECHNIQUE_COLUMNS = (14, 136)
+
+# Labels in the bar are this tall, with their capitals on the top row: the
+# 7 px capitals, 2 px descenders and a spare row, so the cursor centres on
+# whole pixels at every scale.
+LABEL_HEIGHT = 10
+# Gap between the cursor's right edge and its label.
+CURSOR_GAP = 1
+# The cursor's top sits this far above its label's capitals.
+CURSOR_RAISE = 1
+
+# Unavailable options: darker than the menus' usual grey, which is hard to
+# see on the bar's white.
+UNAVAILABLE_COLOR: ColorLike = (150, 150, 150)
+# Stat names in the technique details, as on the team menu.
+STAT_LABEL_COLOR: ColorLike = (24, 48, 128)
+
+
+def bar_cells(columns: tuple[int, int]) -> list[tuple[int, int]]:
+    """(left, capital top) of each cell of a 2 x 2 grid on the bar's rows,
+    in reading order."""
+    return [(left, top) for top in BAR_ROWS for left in columns]
+
+
+def arbata_font(locale: LocaleConfig) -> Font:
+    """Arbata at its design size, for drawing at nominal size."""
+    return Font(fetch_asset("font", locale.arbata_font_file), FONT_SIZE_ARBATA)
+
+
+def minimal_font(locale: LocaleConfig) -> Font:
+    """Minimal3x5 at its design size, for drawing at nominal size."""
+    return Font(
+        fetch_asset("font", locale.minimal_font_file), FONT_SIZE_BIGGEST
+    )
+
+
+def make_bar_text_area(
+    locale: LocaleConfig,
+    font_color: ColorLike,
+    scaling: ScalingStrategy,
+) -> PixelTextArea:
+    """A text area over the whole bar, typing on the bar's two rows."""
+    return PixelTextArea(
+        font=arbata_font(locale),
+        font_color=font_color,
+        rect=Rect(scaling.scale_tuple(BAR_RECT)),
+        scaling=scaling,
+        origin=(DIALOG_LEFT, BAR_ROWS[0] - BAR_RECT[1]),
+        line_pitch=LINE_PITCH,
+        max_width=DIALOG_WIDTH,
+        max_lines=len(BAR_ROWS),
+    )

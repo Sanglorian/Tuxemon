@@ -6,28 +6,55 @@ import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from pygame import SRCALPHA
 from pygame.rect import Rect
 from pygame.surface import Surface
 
+from tuxemon.graphics import ColorLike, scale_surface
 from tuxemon.sprite import Sprite
+from tuxemon.ui.combat_bar import arbata_font, minimal_font
+from tuxemon.ui.pixel_text import CAP_REFERENCE, blit_text
 
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
+    from tuxemon.config import LocaleConfig
     from tuxemon.entity.npc import NPC
+    from tuxemon.scaling import ScalingStrategy
+
+# Layout keys used by layouts that predate the pixel-font HUD text.
+FALLBACK_KEY = "hud_line1"
 
 
 class CombatTextDisplay:
-    """Handles the drawing of dynamic text labels (Name, Level, Status)
-    onto a monster's HUD sprite image."""
+    """
+    Draws a monster's name and level onto its HUD sprite image.
+
+    The text is drawn at nominal size in the pixel fonts (the name in
+    Arbata, the level in Minimal3x5), then scaled up whole, as on the team
+    menu.
+    """
 
     def __init__(
         self,
         get_rect_func: Callable[[Any, str], Rect],
-        shadow_text_func: Callable[[str], Surface],
+        scaling: ScalingStrategy,
+        locale: LocaleConfig,
+        font_color: ColorLike,
     ) -> None:
         self._get_rect = get_rect_func
-        self._shadow_text = shadow_text_func
+        self.scale = scaling.scale_int(1)
+        self.font_color = font_color
+        self.name_font = arbata_font(locale)
+        self.level_font = minimal_font(locale)
+
+    def _nominal_pos(self, owner: NPC, key: str) -> tuple[int, int]:
+        """A layout entry's position, in nominal px."""
+        try:
+            rect = self._get_rect(owner, key)
+        except ValueError:
+            rect = self._get_rect(owner, FALLBACK_KEY)
+        return rect.x // self.scale, rect.y // self.scale
 
     def draw_text(
         self,
@@ -41,9 +68,39 @@ class CombatTextDisplay:
 
         hud.image.blit(hud.base_image, (0, 0))
 
-        line1_rect = self._get_rect(owner, "hud_line1")
-        line2_rect = self._get_rect(owner, "hud_line2")
+        width, height = hud.image.get_size()
+        nominal = Surface(
+            (width // self.scale, height // self.scale), SRCALPHA
+        )
 
-        hud.image.blit(self._shadow_text(label_data["line1"]), line1_rect)
-        if label_data["line2"]:
-            hud.image.blit(self._shadow_text(label_data["line2"]), line2_rect)
+        name_left, cap_top = self._nominal_pos(owner, "hud_name")
+        blit_text(
+            nominal,
+            self.name_font,
+            label_data["name"],
+            cap_top=cap_top,
+            left=name_left,
+            color=self.font_color,
+        )
+
+        level = label_data["level"]
+        if level:
+            inset, _ = self._nominal_pos(owner, "hud_level")
+            # The level's capitals end on the same row as the name's.
+            name_caps = self.name_font.render(CAP_REFERENCE, False, (0, 0, 0))
+            level_caps = self.level_font.render(level, False, (0, 0, 0))
+            level_top = (
+                cap_top
+                + name_caps.get_bounding_rect().height
+                - level_caps.get_bounding_rect().height
+            )
+            blit_text(
+                nominal,
+                self.level_font,
+                level,
+                cap_top=level_top,
+                right=nominal.get_width() - inset,
+                color=self.font_color,
+            )
+
+        hud.image.blit(scale_surface(nominal, self.scale), (0, 0))

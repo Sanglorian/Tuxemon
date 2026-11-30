@@ -107,7 +107,16 @@ class AlertManager:
     ) -> None:
         """Queue a new alert message for display in a TextArea."""
         split_state: SplitAlertState | None = None
-        if split_lines:
+        if not split_lines:
+            # A message too long for its text area is shown a page at a
+            # time, each page waiting to be advanced (see advance_page).
+            pages = text_area.paginate(message)
+            if len(pages) > 1:
+                split_state = SplitAlertState(
+                    dialog_lines=pages, dialog_speed=dialog_speed
+                )
+                split_lines = True
+        else:
             lines = message.splitlines()
             if lines:
                 split_state = SplitAlertState(
@@ -170,7 +179,6 @@ class AlertManager:
                 self._animate_next_line(
                     self._active_split_state, next_alert.text_area
                 )
-                self._active_split_state.advance()
             else:
                 self.event_bus.publish(
                     "DIALOG_STARTED",
@@ -196,6 +204,10 @@ class AlertManager:
         """Helper to animate the current line from the split state."""
         line = split_state.current_line()
         if line is not None:
+            # Move past the line before showing it: at instant speed,
+            # animate_text finishes the line at once, and must then see
+            # whether any lines remain.
+            split_state.advance()
             self.animate_text(text_area, line, split_state.dialog_speed)
         else:
             self._on_alert_complete()
@@ -208,8 +220,9 @@ class AlertManager:
             line = self._active_split_state.current_line()
 
             if line is not None:
-                self.animate_text(text_area, line, dialog_speed)
+                # As in _animate_next_line, move past the line first.
                 self._active_split_state.advance()
+                self.animate_text(text_area, line, dialog_speed)
             else:
                 # All lines done
                 self._active_split_state = None
@@ -272,6 +285,31 @@ class AlertManager:
 
         # After dumping, handle line completion (advance or close)
         self._on_line_complete()
+
+    def is_awaiting_advance(self) -> bool:
+        """True when a page of a split alert has been shown in full and
+        another page is waiting for advance_page."""
+        state = self._active_split_state
+        area = self._active_area
+        return (
+            state is not None
+            and area is not None
+            and not area.drawing_text
+            and state.current_line() is not None
+        )
+
+    def advance_page(self) -> bool:
+        """Show the next page of a split alert, if one is waiting.
+
+        Returns True if a page was waiting.
+        """
+        if not self.is_awaiting_advance():
+            return False
+        assert self._active_split_state and self._active_area
+        self.advance_dialog_line(
+            self._active_split_state.dialog_speed, self._active_area
+        )
+        return True
 
     def is_dialog_complete(self, text_area: TextArea) -> bool:
         """Return True if the given TextArea has finished drawing text."""

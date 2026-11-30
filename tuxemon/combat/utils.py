@@ -331,17 +331,15 @@ def build_hud_text(
     """
     if menu == "MainParkMenuState" and is_right:
         # Special case for MainParkMenuState
-        ball = T.translate("tuxeball_park").upper()
+        ball = T.translate("tuxeball_park")
         owner = monster.get_owner()
         item = owner.bag.find_item("tuxeball_park")
         quantity = item.quantity if item else 0
-        return {"line1": f"{ball}: {quantity}", "line2": ""}
+        return {"name": f"{ball}: {quantity}", "level": ""}
 
     symbol = ""
     if not is_trainer and is_status and not is_right:
         symbol = "◉"
 
-    return {
-        "line1": f"{monster.name}{monster.gender_symbol} Lv.{monster.level}{symbol}",
-        "line2": "",
-    }
+    name = " ".join(filter(None, (monster.name, monster.gender_symbol)))
+    return {"name": f"{name}{symbol}", "level": f"Lv {monster.level}"}

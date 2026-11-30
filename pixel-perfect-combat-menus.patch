@@ -1,0 +1,1565 @@
+diff --git a/mods/combat_layouts.yaml b/mods/combat_layouts.yaml
+index 9f12b20..a53be15 100644
+--- a/mods/combat_layouts.yaml
++++ b/mods/combat_layouts.yaml
+@@ -46,6 +46,13 @@ LAYOUT_COORDINATES:
+     # Line 2 typically shows HP bar or additional status info.
+     hud_line1: [12, 11, 1, 1]  # top line: monster, lv, etc.
+     hud_line2: [12, 19, 1, 1]  # second line: position hp_bar
++    # Pixel-font HUD text, in nominal px within the HUD image.
++    # hud_name: [left, top of capitals] of the monster's name, 2 px below
++    # the HUD's top border, which leaves room for descenders above the HP bar.
++    # hud_level: [inset from the image's right edge, top of the name's
++    # capitals] of the right end of the level, which sits on the name's line.
++    hud_name: [12, 9, 1, 1]
++    hud_level: [9, 9, 1, 1]
+ 
+   # OPPONENT layout. Monster appears upper-right; HUD panel slides in from the left.
+   # "Right" refers to where the monster stands, not the HUD.
+@@ -68,6 +75,9 @@ LAYOUT_COORDINATES:
+     # Text blit offsets within the HUD sprite image
+     hud_line1: [5, 5, 1, 1]
+     hud_line2: [5, 13, 1, 1]
++    # Pixel-font HUD text, as for LEFT_COMBAT.
++    hud_name: [5, 3, 1, 1]
++    hud_level: [12, 3, 1, 1]
+ 
+   # Used only in 3-player battles (not double battles).
+   CENTER_COMBAT:
+diff --git a/mods/tuxemon/l18n/en_US/LC_MESSAGES/base.po b/mods/tuxemon/l18n/en_US/LC_MESSAGES/base.po
+index cc4796f..0e2737f 100644
+--- a/mods/tuxemon/l18n/en_US/LC_MESSAGES/base.po
++++ b/mods/tuxemon/l18n/en_US/LC_MESSAGES/base.po
+@@ -1856,6 +1856,9 @@ msgstr "{target} emerges from the horde!"
+ msgid "combat_monster_choice"
+ msgstr "What will {name} do?"
+ 
++msgid "combat_target_prompt"
++msgstr "Use {name} on {target}?"
++
+ msgid "combat_player_choice"
+ msgstr "What will {player} do?"
+ 
+diff --git a/tests/tuxemon/test_pixel_text.py b/tests/tuxemon/test_pixel_text.py
+new file mode 100644
+index 0000000..4f2438b
+--- /dev/null
++++ b/tests/tuxemon/test_pixel_text.py
+@@ -0,0 +1,204 @@
++# SPDX-License-Identifier: GPL-3.0
++# Copyright (c) 2014-2026 William Edwards <shadowapex@gmail.com>, Benjamin Bean <superman2k5@gmail.com>
++from pathlib import Path
++
++import pytest
++from pygame import SRCALPHA
++from pygame.font import Font
++from pygame.rect import Rect
++from pygame.surface import Surface
++
++from tuxemon.platform.const.graphics import FONT_SIZE_ARBATA
++from tuxemon.scaling import DefaultScaling
++from tuxemon.ui.pixel_text import (
++    PixelTextArea,
++    blit_text,
++    cap_offset,
++    render_label,
++    wrap_text,
++)
++
++ARBATA = Path(__file__).parents[2] / "mods/tuxemon/font/Arbata.ttf"
++BLACK = (0, 0, 0)
++
++
++@pytest.fixture
++def font():
++    return Font(str(ARBATA), FONT_SIZE_ARBATA)
++
++
++def ink_rows(surface):
++    rect = surface.get_bounding_rect()
++    return rect.top, rect.bottom
++
++
++def make_area(font, scale=1, max_lines=2):
++    return PixelTextArea(
++        font=font,
++        font_color=BLACK,
++        rect=Rect(0, 0, 256 * scale, 36 * scale),
++        scaling=DefaultScaling(scale),
++        origin=(8, 8),
++        line_pitch=12,
++        max_width=240,
++        max_lines=max_lines,
++    )
++
++
++def type_all(area):
++    count = 0
++    for _ in area:
++        count += 1
++    return count
++
++
++def test_wrap_text_breaks_at_width(font):
++    lines = wrap_text(font, "aaa bbb ccc", font.size("aaa bbb")[0])
++    assert lines == ["aaa bbb", "ccc"]
++
++
++def test_wrap_text_keeps_newlines(font):
++    assert wrap_text(font, "one\ntwo", 240) == ["one", "two"]
++
++
++def test_wrap_text_long_word_gets_own_line(font):
++    word = "W" * 40
++    assert wrap_text(font, f"a {word}", 50) == ["a", word]
++
++
++def test_blit_text_aligns_capitals_not_ink(font):
++    # "a" has no capitals and "y" has a descender, but both sit on the
++    # same line as "H".
++    tops = {}
++    for text in ("H", "y"):
++        surface = Surface((20, 20), SRCALPHA)
++        blit_text(surface, font, text, cap_top=5, left=0)
++        tops[text] = ink_rows(surface)
++    assert tops["H"][0] == 5
++    assert tops["y"][1] > tops["H"][1]
++
++
++def test_render_label_is_whole_scale(font):
++    label = render_label(font, "Fight", BLACK, height=10, scale=3)
++    single = render_label(font, "Fight", BLACK, height=10, scale=1)
++    assert label.get_size() == (single.get_width() * 3, 30)
++    assert label.get_bounding_rect().top == 0
++
++
++def test_text_area_types_one_char_per_step(font):
++    area = make_area(font)
++    area.text = "Hi there"
++    assert area.drawing_text
++    assert type_all(area) == len("Hi there")
++    assert not area.drawing_text
++
++
++def test_text_area_caps_on_first_row(font):
++    area = make_area(font)
++    area.text = "Hello"
++    type_all(area)
++    assert ink_rows(area.image)[0] == 8
++
++
++def test_text_area_scales_exactly(font):
++    one = make_area(font, scale=1)
++    three = make_area(font, scale=3)
++    for area in (one, three):
++        area.text = "What will Rockitten do?"
++        type_all(area)
++    rect = one.image.get_bounding_rect()
++    big = three.image.get_bounding_rect()
++    assert (big.x, big.y, big.w, big.h) == (
++        rect.x * 3,
++        rect.y * 3,
++        rect.w * 3,
++        rect.h * 3,
++    )
++
++
++def test_paginate_splits_into_pages_of_max_lines(font):
++    area = make_area(font, max_lines=2)
++    assert area.paginate("one\ntwo\nthree\nfour\nfive") == [
++        "one\ntwo",
++        "three\nfour",
++        "five",
++    ]
++
++
++def test_paginate_short_text_is_one_page(font):
++    area = make_area(font)
++    assert area.paginate("What will Rockitten do?") == [
++        "What will Rockitten do?"
++    ]
++
++
++def test_paginate_wraps_before_paging(font):
++    area = make_area(font, max_lines=2)
++    text = " ".join(["Rockitten"] * 30)
++    pages = area.paginate(text)
++    assert len(pages) > 1
++    for page in pages:
++        assert len(page.split("\n")) <= 2
++    assert " ".join(" ".join(pages).split()) == text
++
++
++def test_text_area_shows_one_page(font):
++    area = make_area(font, max_lines=2)
++    area.text = "first\nsecond\nthird"
++    assert type_all(area) == len("first") + len("second")
++    top, bottom = ink_rows(area.image)
++    assert top == 8
++    assert bottom <= 8 + 12 + 9
++
++
++def test_text_area_finishes_after_last_char(font):
++    """Like TextArea, the call after the last character stops iteration,
++    which is what tells the alert manager the line is done."""
++    area = make_area(font)
++    area.text = "ab"
++    next(area)
++    next(area)
++    assert area.drawing_text
++    with pytest.raises(StopIteration):
++        next(area)
++    assert not area.drawing_text
++
++
++def test_cap_offset_matches_render(font):
++    surface = font.render("H", False, BLACK)
++    assert cap_offset(font) == surface.get_bounding_rect().top
++
++
++def test_alert_pages_wait_for_advance(font):
++    from tuxemon.event.eventbus import EventBus
++    from tuxemon.menu.alert import AlertManager
++
++    area = make_area(font, max_lines=2)
++    alerts = AlertManager(EventBus())
++    done = []
++    alerts.alert(
++        "one\ntwo\nthree",
++        area,
++        callback=lambda: done.append(True),
++        dialog_speed="max",
++    )
++    assert area.text == "one\ntwo"
++    assert alerts.is_awaiting_advance()
++    assert not done
++
++    assert alerts.advance_page()
++    assert area.text == "three"
++    assert not alerts.is_awaiting_advance()
++    assert done
++    assert not alerts.advance_page()
++
++
++def test_alert_single_page_does_not_wait(font):
++    from tuxemon.event.eventbus import EventBus
++    from tuxemon.menu.alert import AlertManager
++
++    area = make_area(font)
++    alerts = AlertManager(EventBus())
++    alerts.alert("What will Rockitten do?", area, dialog_speed="max")
++    assert not alerts.is_awaiting_advance()
++    assert not alerts.is_busy()
+diff --git a/tuxemon/combat/utils.py b/tuxemon/combat/utils.py
+index 1b6405b..897c83d 100644
+--- a/tuxemon/combat/utils.py
++++ b/tuxemon/combat/utils.py
+@@ -331,17 +331,15 @@ def build_hud_text(
+     """
+     if menu == "MainParkMenuState" and is_right:
+         # Special case for MainParkMenuState
+-        ball = T.translate("tuxeball_park").upper()
++        ball = T.translate("tuxeball_park")
+         owner = monster.get_owner()
+         item = owner.bag.find_item("tuxeball_park")
+         quantity = item.quantity if item else 0
+-        return {"line1": f"{ball}: {quantity}", "line2": ""}
++        return {"name": f"{ball}: {quantity}", "level": ""}
+ 
+     symbol = ""
+     if not is_trainer and is_status and not is_right:
+         symbol = "◉"
+ 
+-    return {
+-        "line1": f"{monster.name}{monster.gender_symbol} Lv.{monster.level}{symbol}",
+-        "line2": "",
+-    }
++    name = " ".join(filter(None, (monster.name, monster.gender_symbol)))
++    return {"name": f"{name}{symbol}", "level": f"Lv {monster.level}"}
+diff --git a/tuxemon/menu/alert.py b/tuxemon/menu/alert.py
+index 1caa03e..360355a 100644
+--- a/tuxemon/menu/alert.py
++++ b/tuxemon/menu/alert.py
+@@ -107,7 +107,16 @@ class AlertManager:
+     ) -> None:
+         """Queue a new alert message for display in a TextArea."""
+         split_state: SplitAlertState | None = None
+-        if split_lines:
++        if not split_lines:
++            # A message too long for its text area is shown a page at a
++            # time, each page waiting to be advanced (see advance_page).
++            pages = text_area.paginate(message)
++            if len(pages) > 1:
++                split_state = SplitAlertState(
++                    dialog_lines=pages, dialog_speed=dialog_speed
++                )
++                split_lines = True
++        else:
+             lines = message.splitlines()
+             if lines:
+                 split_state = SplitAlertState(
+@@ -170,7 +179,6 @@ class AlertManager:
+                 self._animate_next_line(
+                     self._active_split_state, next_alert.text_area
+                 )
+-                self._active_split_state.advance()
+             else:
+                 self.event_bus.publish(
+                     "DIALOG_STARTED",
+@@ -196,6 +204,10 @@ class AlertManager:
+         """Helper to animate the current line from the split state."""
+         line = split_state.current_line()
+         if line is not None:
++            # Move past the line before showing it: at instant speed,
++            # animate_text finishes the line at once, and must then see
++            # whether any lines remain.
++            split_state.advance()
+             self.animate_text(text_area, line, split_state.dialog_speed)
+         else:
+             self._on_alert_complete()
+@@ -208,8 +220,9 @@ class AlertManager:
+             line = self._active_split_state.current_line()
+ 
+             if line is not None:
+-                self.animate_text(text_area, line, dialog_speed)
++                # As in _animate_next_line, move past the line first.
+                 self._active_split_state.advance()
++                self.animate_text(text_area, line, dialog_speed)
+             else:
+                 # All lines done
+                 self._active_split_state = None
+@@ -273,6 +286,31 @@ class AlertManager:
+         # After dumping, handle line completion (advance or close)
+         self._on_line_complete()
+ 
++    def is_awaiting_advance(self) -> bool:
++        """True when a page of a split alert has been shown in full and
++        another page is waiting for advance_page."""
++        state = self._active_split_state
++        area = self._active_area
++        return (
++            state is not None
++            and area is not None
++            and not area.drawing_text
++            and state.current_line() is not None
++        )
++
++    def advance_page(self) -> bool:
++        """Show the next page of a split alert, if one is waiting.
++
++        Returns True if a page was waiting.
++        """
++        if not self.is_awaiting_advance():
++            return False
++        assert self._active_split_state and self._active_area
++        self.advance_dialog_line(
++            self._active_split_state.dialog_speed, self._active_area
++        )
++        return True
++
+     def is_dialog_complete(self, text_area: TextArea) -> bool:
+         """Return True if the given TextArea has finished drawing text."""
+         if text_area is None:
+diff --git a/tuxemon/states/combat_animations.py b/tuxemon/states/combat_animations.py
+index 3470f74..03b22ae 100644
+--- a/tuxemon/states/combat_animations.py
++++ b/tuxemon/states/combat_animations.py
+@@ -92,7 +92,9 @@ class CombatAnimations(Menu[None], ABC):
+         self.combat_zone = CombatZone(self.client.context.rect)
+         self.text_display = CombatTextDisplay(
+             get_rect_func=self.hud_manager.get_rect,
+-            shadow_text_func=self.shadow_text,
++            scaling=self.client.context.scaling,
++            locale=self.client.config.locale,
++            font_color=self.font_color,
+         )
+         self.background_sprite: Sprite | None = None
+         self.monsters_just_leveled_up: dict[str, bool] = {}
+diff --git a/tuxemon/states/combat_menus.py b/tuxemon/states/combat_menus.py
+index 271c98d..b21a983 100644
+--- a/tuxemon/states/combat_menus.py
++++ b/tuxemon/states/combat_menus.py
+@@ -6,16 +6,22 @@ import logging
+ from collections import defaultdict
+ from collections.abc import Callable, Generator
+ from functools import partial
+-from typing import TYPE_CHECKING, Any, ClassVar
++from typing import TYPE_CHECKING, Any, ClassVar, TypeVar
+ 
+ from pygame import SRCALPHA
++from pygame.font import Font
+ from pygame.rect import Rect
+ from pygame.surface import Surface
+ from pygame.transform import scale as pg_scale
+ 
+ from tuxemon.combat.menu_visibility import MenuProfiles
+ from tuxemon.db import EffectPhase, SpeedLabel, State
+-from tuxemon.graphics import load_and_scale, load_image
++from tuxemon.graphics import (
++    ColorLike,
++    load_and_scale,
++    load_image,
++    scale_surface,
++)
+ from tuxemon.item.filter import ItemFilter
+ from tuxemon.locale.locale import T
+ from tuxemon.menu.interface import MenuItem
+@@ -25,9 +31,24 @@ from tuxemon.sprite import Sprite
+ from tuxemon.states.item_menu import ItemMenuState
+ from tuxemon.states.monster_menu import MonsterMenuState
+ from tuxemon.technique.technique import Technique
+-from tuxemon.tools import fix_measure, open_dialog
++from tuxemon.tools import open_dialog
++from tuxemon.ui.combat_bar import (
++    ACTION_COLUMNS,
++    ACTION_PANEL_RECT,
++    BAR_RECT,
++    CURSOR_GAP,
++    CURSOR_RAISE,
++    LABEL_HEIGHT,
++    STAT_LABEL_COLOR,
++    TECHNIQUE_COLUMNS,
++    UNAVAILABLE_COLOR,
++    arbata_font,
++    bar_cells,
++    make_bar_text_area,
++    minimal_font,
++)
+ from tuxemon.ui.graphic_box import GraphicBox
+-from tuxemon.ui.text import TextArea
++from tuxemon.ui.pixel_text import blit_text, render_label
+ 
+ if TYPE_CHECKING:
+     from tuxemon.base_client import BaseClient
+@@ -40,9 +61,85 @@ logger = logging.getLogger(__name__)
+ 
+ 
+ MenuGameObj = Callable[[], None]
++ItemT = TypeVar("ItemT")
++
++# The technique details pop-up, above the bar on the left, in nominal px.
++DETAILS_RECT = (0, 74, 104, 34)
++DETAILS_BORDER = "gfx/borders/borders-thin.png"
++# Inside the pop-up: the top left of the range badge's row, the right edge
++# of the speed icon, the gap after the range badge and between type icons,
++# and the stats' rows (capital tops) and columns.
++DETAILS_ICONS_POS = (7, 5)
++DETAILS_ICONS_RIGHT = 97
++DETAILS_ICON_GAP = 3
++DETAILS_TYPE_GAP = 1
++DETAILS_STAT_ROWS = (18, 24)
++DETAILS_STAT_COLUMNS = (7, 57)
++DETAILS_LABEL_GAP = 3
++
++
++class BarGridMenu(Menu[ItemT]):
++    """
++    A menu of up to four labels in a 2 x 2 grid on the bottom bar's rows.
++
++    Labels are drawn at nominal size in Arbata and scaled up whole, and the
++    cursor jumps between them, so everything stays on the pixel grid.
++    """
++
++    name: ClassVar[str] = "BarGridMenu"
++    # (left, capital top) of each label, in nominal px.
++    cells: ClassVar[list[tuple[int, int]]] = []
++
++    def __init__(self, client: BaseClient, **kwargs: Any) -> None:
++        super().__init__(client=client, **kwargs)
++        scale_int = self.client.context.scaling.scale_int
++        arrow = self.cursor_controller.arrow
++        arrow.x_offset = -scale_int(CURSOR_GAP)
++        # Items are LABEL_HEIGHT tall, so their midleft is half that below
++        # the capitals; the arrow's top sits CURSOR_RAISE above them.
++        arrow.y_offset = (
++            arrow.rect.height // 2
++            - scale_int(CURSOR_RAISE)
++            - scale_int(LABEL_HEIGHT) // 2
++        )
++
++    def setup_resources(self) -> None:
++        super().setup_resources()
++        self.label_font: Font = arbata_font(self.client.config.locale)
++
++    def render_label(
++        self, text: str, color: ColorLike | None = None
++    ) -> Surface:
++        return render_label(
++            self.label_font,
++            text,
++            color or self.font_color,
++            LABEL_HEIGHT,
++            self.client.context.scaling.scale_int(1),
++        )
++
++    def calc_menu_items_rect(self) -> Rect:
++        # Labels are placed by cells, in screen coordinates.
++        return Rect((0, 0), self.client.context.resolution)
++
++    def arrange_items(self) -> None:
++        super().arrange_items()
++        scale_point = self.client.context.scaling.scale_point
++        items = list(self.menu_items)
++        if len(items) > len(self.cells):
++            logger.warning(
++                f"{self.name} has room for {len(self.cells)} items, "
++                f"not {len(items)}"
++            )
++        for item, cell in zip(items, self.cells):
++            item.rect.topleft = scale_point(cell)
+ 
++    def change_selection(self, index: int, animate: bool = True) -> None:
++        # The cursor jumps, so it never stops between pixels.
++        super().change_selection(index, animate=False)
+ 
+-class MainCombatMenuState(PopUpMenu[MenuGameObj]):
++
++class MainCombatMenuState(BarGridMenu[MenuGameObj], PopUpMenu[MenuGameObj]):
+     """
+     Main menu for combat: Fight, Item, Swap, Run
+ 
+@@ -53,6 +150,7 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
+     name: ClassVar[str] = "MainCombatMenuState"
+     escape_key_exits = False
+     columns = 2
++    cells = bar_cells(ACTION_COLUMNS)
+ 
+     def __init__(
+         self,
+@@ -87,38 +185,9 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
+         message = T.format("combat_monster_choice", params)
+         self.event_bus.publish("combat_dialog", message=message)
+ 
+-        self.type_icon_sprites: list[Sprite] = []
+-        self.text_sprites: dict[str, Sprite] = {}
+-        self.range_icon_sprite: Sprite | None = None
+-        self.speed_icon_sprite: Sprite | None = None
+-
+-    def _clear_tech_overlay(self) -> None:
+-        """Remove technique icons/text from the overlay."""
+-        if self.range_icon_sprite and self.range_icon_sprite in self.sprites:
+-            self.sprites.remove(self.range_icon_sprite)
+-        self.range_icon_sprite = None
+-
+-        if self.speed_icon_sprite and self.speed_icon_sprite in self.sprites:
+-            self.sprites.remove(self.speed_icon_sprite)
+-        self.speed_icon_sprite = None
+-
+-        for spr in self.type_icon_sprites:
+-            if spr in self.sprites:
+-                self.sprites.remove(spr)
+-        self.type_icon_sprites.clear()
+-
+-        for spr in self.text_sprites.values():
+-            if spr in self.sprites:
+-                self.sprites.remove(spr)
+-        self.text_sprites.clear()
+-
+     def calculate_menu_rectangle(self) -> Rect:
+-        rect_screen = self.client.context.rect.copy()
+-        menu_width = fix_measure(rect_screen.w, 102 / 256)
+-        menu_height = fix_measure(rect_screen.h, 36 / 144)
+-        rect = Rect(0, 0, menu_width, menu_height)
+-        rect.bottomright = rect_screen.w, rect_screen.h
+-        return rect
++        scaling = self.client.context.scaling
++        return Rect(scaling.scale_tuple(ACTION_PANEL_RECT))
+ 
+     def get_menu_profile(self) -> tuple[dict[str, str], dict[str, bool]]:
+         if self.combat_session.is_trainer_battle:
+@@ -150,11 +219,11 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
+         for key, method_name in menu_map.items():
+             callback = getattr(self, method_name)
+             visible = visibility_map.get(key, False)
+-            foreground = self.unavailable_color if not visible else None
++            foreground = UNAVAILABLE_COLOR if not visible else None
+ 
+             yield MenuItem(
+-                self.shadow_text(T.translate(key).upper(), fg=foreground),
+-                T.translate(key).upper(),
++                self.render_label(T.translate(key), foreground),
++                T.translate(key),
+                 None,
+                 callback,
+                 visible,
+@@ -347,197 +416,14 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
+         """Open menus to choose a Technique to use."""
+ 
+         def choose_technique() -> None:
+-            usable_moves = self.monster.moves.get_usable_moves(
+-                self.session, self.opponents
++            menu = CombatTechniqueMenuState(
++                self.client,
++                session=self.session,
++                monster=self.monster,
++                opponents=self.opponents,
+             )
+-
+-            menu: Menu[Any] = self.client.push_state(Menu(self.client))
+-            menu.shrink_to_items = True
+-
+-            # No usable moves → show only fallback/skip
+-            if not usable_moves:
+-                fallback_moves = self.monster.moves.get_fallback_moves()
+-                for fb in fallback_moves:
+-                    menu.add(
+-                        MenuItem(self.shadow_text(fb.name), None, None, fb)
+-                    )
+-
+-            # Normal case → show all moves with enabled/disabled state
+-            else:
+-                for tech in self.monster.moves.get_moves():
+-                    usable = any(
+-                        tech.can_use(self.session, opponent)
+-                        for opponent in self.opponents
+-                    )
+-
+-                    if not usable:
+-                        if tech.is_recharging:
+-                            tech_name = (
+-                                f"{tech.name} ({tech.cooldown.remaining})"
+-                            )
+-                        else:
+-                            tech_name = tech.name
+-                        tech_color = self.unavailable_color
+-                        tech_enabled = False
+-                    else:
+-                        tech_name = tech.name
+-                        tech_color = None
+-                        tech_enabled = True
+-
+-                    tech_image = self.shadow_text(tech_name, fg=tech_color)
+-                    item = MenuItem(tech_image, None, None, tech, tech_enabled)
+-                    menu.add(item)
+-
+-            # Update selected_index to the first enabled item
+-            enabled_items = [
+-                i for i, item in enumerate(menu.menu_items) if item.enabled
+-            ]
+-            if enabled_items:
+-                menu.selected_index = enabled_items[0]
+-
+-            # position the new menu
+-            menu.anchor("bottom", self.rect.top)
+-            menu.anchor("right", self.client.context.rect.right)
+-
+-            # set next menu after the selection is made
+             menu.on_selection_callback = choose_target
+-
+-            def show() -> None:
+-                # Clear the combat dialog so the old "What will X do?" text disappears
+-                self.event_bus.publish(
+-                    "combat_dialog", message="", dialog_speed="max"
+-                )
+-
+-                screen_w, screen_h = self.client.context.resolution
+-
+-                # --- Clear old sprites if they exist ---
+-                self._clear_tech_overlay()
+-
+-                # --- Technique reference ---
+-                tech = menu.get_selected_item()
+-                assert tech
+-                technique: Technique = tech.game_object
+-
+-                # --- Draw type icons ---
+-                if technique.types.current:
+-                    for i, t in enumerate(technique.types.current[:2]):
+-                        path = f"gfx/ui/icons/element/{t.slug}_type_small.png"
+-                        try:
+-                            icon_surface = load_and_scale(path, self.factor)
+-                            spr = Sprite()
+-                            spr.image = icon_surface
+-                            spr.rect = spr.image.get_rect()
+-
+-                            # Position independently on grid
+-                            if i == 0:
+-                                spr.rect.topleft = (
+-                                    fix_measure(screen_w, 132 / 256),
+-                                    fix_measure(screen_h, 126 / 144),
+-                                )
+-                            else:
+-                                spr.rect.topleft = (
+-                                    fix_measure(screen_w, 142 / 256),
+-                                    fix_measure(screen_h, 126 / 144),
+-                                )
+-
+-                            self.sprites.add(spr, layer=200)
+-                            self.type_icon_sprites.append(spr)
+-                        except Exception as e:
+-                            logger.error(
+-                                f"Could not load type icon {path}: {e}"
+-                            )
+-
+-                # --- Draw range icon ---
+-                path = f"gfx/ui/icons/range/{technique.range.name.lower()}.png"
+-                try:
+-                    surf = load_and_scale(path, self.factor)
+-                    spr = Sprite()
+-                    spr.image = surf
+-                    spr.rect = surf.get_rect()
+-                    spr.rect.topleft = (
+-                        fix_measure(screen_w, 7 / 256),
+-                        fix_measure(screen_h, 121 / 144),
+-                    )
+-                    self.sprites.add(spr, layer=200)
+-                    self.range_icon_sprite = spr
+-                except Exception as e:
+-                    logger.error(f"Could not load range icon {path}: {e}")
+-
+-                # --- Draw speed icon ---
+-                speed_label = SpeedLabel.from_numeric(technique.speed)
+-                speed_val = speed_label.value
+-
+-                path = f"gfx/ui/icons/speed/{speed_val}.png"
+-                try:
+-                    surf = load_and_scale(path, self.factor)
+-                    spr = Sprite()
+-                    spr.image = surf
+-                    spr.rect = surf.get_rect()
+-                    spr.rect.topleft = (
+-                        fix_measure(screen_w, 135 / 256),
+-                        fix_measure(screen_h, 113 / 144),
+-                    )
+-                    self.sprites.add(spr, layer=200)
+-                    self.speed_icon_sprite = spr
+-                except Exception as e:
+-                    logger.error(f"Could not load speed icon {path}: {e}")
+-
+-                # --- Draw text labels ---
+-                font = self.font
+-                scaled_pow = int(technique.power * (7 + self.monster.level))
+-
+-                text_lines = {
+-                    "accuracy": f"{T.translate('technique_accuracy')} {int(technique.accuracy * 100)}%",
+-                    "recharge": f"{T.translate('technique_recharge')} {technique.cooldown.duration} {T.translate('technique_turns')}",
+-                }
+-
+-                # Only add Power if it's not zero
+-                if scaled_pow > 0:
+-                    text_lines["power"] = (
+-                        f"{T.translate('technique_power')} {scaled_pow}"
+-                    )
+-
+-                for key, line in text_lines.items():
+-                    surf = font.render(line, True, (0, 0, 0))  # black text
+-                    spr = Sprite()
+-                    spr.image = surf
+-                    spr.rect = surf.get_rect()
+-
+-                    # Independent positioning (you can tweak these individually)
+-                    if key == "accuracy":
+-                        spr.rect.topleft = (
+-                            fix_measure(screen_w, 7 / 256),
+-                            fix_measure(screen_h, 114 / 144),
+-                        )
+-                    elif key == "power":
+-                        spr.rect.topleft = (
+-                            fix_measure(screen_w, 44 / 256),
+-                            fix_measure(screen_h, 123 / 144),
+-                        )
+-                    elif key == "recharge":
+-                        spr.rect.topleft = (
+-                            fix_measure(screen_w, 7 / 256),
+-                            fix_measure(screen_h, 133 / 144),
+-                        )
+-
+-                    self.sprites.add(spr, layer=200)
+-                    self.text_sprites[key] = spr
+-
+-            def hide() -> None:
+-                # Clear all technique overlay sprites
+-                self._clear_tech_overlay()
+-
+-                # Restore the original combat prompt
+-                params = {"name": self.monster.name}
+-                message = T.format("combat_monster_choice", params)
+-                self.event_bus.publish(
+-                    "combat_dialog", message=message, dialog_speed="max"
+-                )
+-
+-            menu.on_menu_selection_change_callback = show
+-            menu.on_close_callback = hide
+-            menu.on_menu_selection_change()
+-            menu.on_close()
++            self.client.push_state(menu)
+ 
+         def choose_target(menu_item: MenuItem[Technique]) -> None:
+             # open menu to choose target of technique
+@@ -596,12 +482,157 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
+             # close all the open menus
+             if len(self.opponents) > 1:
+                 self.client.remove_state_by_name("CombatTargetMenuState")
+-            self.client.remove_state_by_name("Menu")
++            self.client.remove_state_by_name("CombatTechniqueMenuState")
+             self.client.pop_state(self)
+ 
+         choose_technique()
+ 
+ 
++class CombatTechniqueMenuState(BarGridMenu[Technique]):
++    """
++    The monster's techniques, in a 2 x 2 grid across the whole bottom bar,
++    with the selected one's details in a pop-up above the bar.
++    """
++
++    name: ClassVar[str] = "CombatTechniqueMenuState"
++    columns = 2
++    cells = bar_cells(TECHNIQUE_COLUMNS)
++
++    def __init__(
++        self,
++        client: BaseClient,
++        session: Session,
++        monster: Monster,
++        opponents: list[Monster],
++        **kwargs: Any,
++    ) -> None:
++        super().__init__(client=client, **kwargs)
++        self.rect = Rect(self.client.context.scaling.scale_tuple(BAR_RECT))
++        self.session = session
++        self.monster = monster
++        self.opponents = opponents
++        self.details = Sprite()
++        self.details.image = Surface((1, 1), SRCALPHA)
++        self.details.rect = Rect(0, 0, 1, 1)
++        self.sprites.add(self.details, layer=200)
++        self.stats_font = minimal_font(self.client.config.locale)
++        self.details_border = GraphicBox(
++            Rect(0, 0, 1, 1),
++            load_image(DETAILS_BORDER),
++            color=self.background_color,
++        )
++
++    def initialize_items(self) -> Generator[MenuItem[Technique], None, None]:
++        usable_moves = self.monster.moves.get_usable_moves(
++            self.session, self.opponents
++        )
++
++        # No usable moves: offer only the fallbacks (such as skipping).
++        if not usable_moves:
++            for fallback in self.monster.moves.get_fallback_moves():
++                yield MenuItem(
++                    self.render_label(fallback.name), None, None, fallback
++                )
++            return
++
++        for tech in self.monster.moves.get_moves():
++            usable = any(
++                tech.can_use(self.session, opponent)
++                for opponent in self.opponents
++            )
++            label = tech.name
++            if not usable and tech.is_recharging:
++                label = f"{tech.name} ({tech.cooldown.remaining})"
++            color = None if usable else UNAVAILABLE_COLOR
++            yield MenuItem(
++                self.render_label(label, color), None, None, tech, usable
++            )
++
++    def on_menu_selection_change(self) -> None:
++        super().on_menu_selection_change()
++        item = self.get_selected_item()
++        if item is None:
++            return
++        scaling = self.client.context.scaling
++        self.details.image = scale_surface(
++            self.render_details(item.game_object), scaling.scale_int(1)
++        )
++        self.details.rect = self.details.image.get_rect(
++            topleft=scaling.scale_point(DETAILS_RECT[:2])
++        )
++
++    def render_details(self, technique: Technique) -> Surface:
++        """The details pop-up for a technique, at nominal size."""
++        size = DETAILS_RECT[2:]
++        surface = Surface(size, SRCALPHA)
++        box = Rect((0, 0), size)
++        self.details_border.draw(surface, box)
++
++        left, top = DETAILS_ICONS_POS
++        x = left
++        range_icon = load_icon(
++            f"gfx/ui/icons/range/{technique.range.name.lower()}.png"
++        )
++        if range_icon:
++            surface.blit(range_icon, (x, top + 1))
++            x += range_icon.get_width() + DETAILS_ICON_GAP
++
++        for element in technique.types.current[:2]:
++            icon = load_icon(
++                f"gfx/ui/icons/element/{element.slug}_type_small.png"
++            )
++            if icon:
++                surface.blit(icon, (x, top - 1))
++                x += icon.get_width() + DETAILS_TYPE_GAP
++
++        speed = SpeedLabel.from_numeric(technique.speed).value
++        speed_icon = load_icon(f"gfx/ui/icons/speed/{speed}.png")
++        if speed_icon:
++            surface.blit(
++                speed_icon,
++                speed_icon.get_rect(topright=(DETAILS_ICONS_RIGHT, top)),
++            )
++
++        power = int(technique.power * (7 + self.monster.level))
++        # (label, value, row, column): Accuracy alone on the top row, so
++        # the spelled-out labels fit two to a row below it.
++        stats = (
++            ("technique_accuracy", f"{int(technique.accuracy * 100)}%", 0, 0),
++            ("technique_power", str(power) if power > 0 else "-", 1, 0),
++            ("technique_recharge", str(technique.cooldown.duration), 1, 1),
++        )
++        for key, value, row, column in stats:
++            stat_left = DETAILS_STAT_COLUMNS[column]
++            stat_top = DETAILS_STAT_ROWS[row]
++            label = T.translate(key).upper()
++            label_width = blit_text(
++                surface,
++                self.stats_font,
++                label,
++                cap_top=stat_top,
++                left=stat_left,
++                color=STAT_LABEL_COLOR,
++            )
++            blit_text(
++                surface,
++                self.stats_font,
++                value,
++                cap_top=stat_top,
++                left=stat_left + label_width + DETAILS_LABEL_GAP,
++                color=self.font_color,
++            )
++        return surface
++
++
++def load_icon(path: str) -> Surface | None:
++    """An unscaled icon, or None (logged) if it can't be loaded."""
++    try:
++        return load_image(path)
++    except Exception as e:
++        logger.error(f"Could not load icon {path}: {e}")
++        return None
++
++
+ class CombatTargetMenuState(Menu[Monster]):
+     """Menu for selecting targets of techniques and items."""
+ 
+@@ -673,16 +704,19 @@ class CombatTargetMenuState(Menu[Monster]):
+         sprite = self.combat.sprite_map.get_sprite(monster)
+         if sprite is None:
+             raise KeyError(f"Sprite not found for entity: {monster.name}")
+-        item = MenuItem(self.surface, None, monster.name, monster)
++        prompt = T.format(
++            "combat_target_prompt",
++            {"name": self.technique.name, "target": monster.name},
++        )
++        item = MenuItem(self.surface, None, prompt, monster)
+         item.rect = sprite.rect.copy()
+         item.rect.inflate_ip(self.factor, self.factor)
+         return item
+ 
+     def _create_menu(self) -> None:
+         """Sets up the menu UI."""
+-        rect_screen = self.client.context.rect.copy()
+-        rect = Rect(0, 0, rect_screen.w // 2, rect_screen.h // 4)
+-        rect.bottomright = rect_screen.w, rect_screen.h
++        scaling = self.client.context.scaling
++        rect = Rect(scaling.scale_tuple(BAR_RECT))
+ 
+         self.window = GraphicBox(
+             rect,
+@@ -691,11 +725,9 @@ class CombatTargetMenuState(Menu[Monster]):
+         )
+         self.sprites.add(self.window, layer=100)
+ 
+-        self.text_area = TextArea(
+-            font=self.font,
+-            font_color=self.font_color,
+-            rect=self.window.inner_rect,
+-            scaling=self.client.context.scaling,
++        # The prompt goes on the bar's rows, like the combat dialog.
++        self.text_area = make_bar_text_area(
++            self.client.config.locale, self.font_color, scaling
+         )
+         self.sprites.add(self.text_area, layer=100)
+ 
+diff --git a/tuxemon/states/combat_state.py b/tuxemon/states/combat_state.py
+index e256bd4..ea9e073 100644
+--- a/tuxemon/states/combat_state.py
++++ b/tuxemon/states/combat_state.py
+@@ -73,10 +73,10 @@ from tuxemon.states.monster_menu import MonsterMenuState
+ from tuxemon.status.status import Status
+ from tuxemon.technique.technique import Technique
+ from tuxemon.tools import assert_never
++from tuxemon.ui.combat_bar import BAR_RECT, make_bar_text_area
+ from tuxemon.ui.combat_notifier import CombatNotifier, TextAnimationManager
+ from tuxemon.ui.graphic_box import GraphicBox
+ from tuxemon.ui.method_animation import MethodAnimationCache
+-from tuxemon.ui.text import TextArea
+ from tuxemon.ui.text_alignment import HorizontalAlignment
+ from tuxemon.user_config import CONFIG
+ 
+@@ -125,7 +125,9 @@ class WaitForInputState(State):
+ 
+     def process_event(self, event: PlayerInput) -> PlayerInput | None:
+         if event.pressed and event.button == buttons.A:
+-            self.client.pop_state(self)
++            # Turn the dialog's page first, if it has one waiting.
++            if not self.client.alert_manager.advance_page():
++                self.client.pop_state(self)
+         return None
+ 
+ 
+@@ -233,6 +235,9 @@ class CombatState(CombatAnimations):
+         if self.text_anim.is_animating():
+             return True
+ 
++        if self.dialog.is_awaiting_advance():
++            return True
++
+         cs = self.client.current_state
+         if cs and cs.name in {"WaitForInputState", "LevelUpSummaryState"}:
+             return True
+@@ -242,9 +247,22 @@ class CombatState(CombatAnimations):
+     def update(self, dt: float) -> None:
+         """Update the combat state."""
+         super().update(dt)
++        # Hold the battle while a page of the dialog waits to be read.
++        if self.dialog.is_awaiting_advance():
++            return
+         self.text_anim.update_text_animation(dt)
+         self.update_combat_phase()
+ 
++    def process_event(self, event: PlayerInput) -> PlayerInput | None:
++        # The action button turns the dialog's page when one is waiting.
++        if (
++            event.pressed
++            and event.button == buttons.A
++            and self.dialog.advance_page()
++        ):
++            return None
++        return super().process_event(event)
++
+     def transition_phase(self, phase: CombatPhase) -> None:
+         """
+         Change from one phase from another.
+@@ -380,19 +398,15 @@ class CombatState(CombatAnimations):
+ 
+     def create_combat_dialog(self) -> None:
+         """Create the area where battle messages are displayed."""
+-        rect_screen = self.client.context.rect.copy()
+-        rect = Rect(0, 0, rect_screen.w, rect_screen.h // 4)
+-        rect.bottomright = rect_screen.w, rect_screen.h
++        scaling = self.client.context.scaling
++        rect = Rect(scaling.scale_tuple(BAR_RECT))
+         border = load_and_scale(self.borders_filename)
+         dialog_box = GraphicBox(
+             rect=rect, border=border, color=self.background_color
+         )
+ 
+-        self.text_area = TextArea(
+-            font=self.font,
+-            font_color=self.font_color,
+-            rect=dialog_box.inner_rect,
+-            scaling=self.client.context.scaling,
++        self.text_area = make_bar_text_area(
++            self.client.config.locale, self.font_color, scaling
+         )
+         self.show_combat_dialog(dialog_box, self.text_area)
+ 
+diff --git a/tuxemon/states/monster_menu.py b/tuxemon/states/monster_menu.py
+index 0aa4639..c9483bf 100644
+--- a/tuxemon/states/monster_menu.py
++++ b/tuxemon/states/monster_menu.py
+@@ -39,6 +39,7 @@ from tuxemon.ui.menu_options import (
+     create_choice_options,
+     create_yes_no_options,
+ )
++from tuxemon.ui.pixel_text import blit_ink, ink_width
+ from tuxemon.ui.text import TextArea
+ 
+ if TYPE_CHECKING:
+@@ -803,28 +804,6 @@ class MonsterSlotBorder:
+             )
+ 
+ 
+-def ink_width(font: Font, text: str) -> int:
+-    """Width of the glyphs (not the font's spacing) of ``text``."""
+-    return font.render(text, False, (0, 0, 0)).get_bounding_rect().width
+-
+-
+-def blit_ink(
+-    surface: Surface,
+-    font: Font,
+-    text: str,
+-    top: int,
+-    left: int | None = None,
+-    right: int | None = None,
+-    color: ColorLike = (0, 0, 0),
+-) -> None:
+-    """Draw text so its glyphs (not the font's empty rows) start at ``top``,
+-    and start at ``left`` or end at ``right``, in ``color``."""
+-    image = font.render(text, False, color)
+-    ink = image.get_bounding_rect()
+-    x = left - ink.left if left is not None else (right or 0) - ink.right
+-    surface.blit(image, (x, top - ink.top))
+-
+-
+ class MonsterSlotRenderer:
+     """
+     Draws a party slot's box.
+diff --git a/tuxemon/ui/combat_bar.py b/tuxemon/ui/combat_bar.py
+new file mode 100644
+index 0000000..73ec190
+--- /dev/null
++++ b/tuxemon/ui/combat_bar.py
+@@ -0,0 +1,93 @@
++# SPDX-License-Identifier: GPL-3.0
++# Copyright (c) 2014-2026 William Edwards <shadowapex@gmail.com>, Benjamin Bean <superman2k5@gmail.com>
++"""
++Layout of the battle screen's bottom bar, in nominal pixels on the
++256 x 144 screen.
++
++The bar holds two rows of text 12 px apart. The dialog, the action menu,
++the technique menu and the target prompt all put their text on these rows,
++so moving between them never shifts a line.
++"""
++
++from __future__ import annotations
++
++from typing import TYPE_CHECKING
++
++from pygame.font import Font
++from pygame.rect import Rect
++
++from tuxemon.constants.asset_loader import fetch_asset
++from tuxemon.graphics import ColorLike
++from tuxemon.platform.const.graphics import FONT_SIZE_ARBATA, FONT_SIZE_BIGGEST
++from tuxemon.ui.pixel_text import PixelTextArea
++
++if TYPE_CHECKING:
++    from tuxemon.config import LocaleConfig
++    from tuxemon.scaling import ScalingStrategy
++
++# The bar across the bottom of the screen.
++BAR_RECT = (0, 108, 256, 36)
++# Tops of the capitals of the bar's two rows of text.
++BAR_ROWS = (116, 128)
++LINE_PITCH = BAR_ROWS[1] - BAR_ROWS[0]
++# Left edge of dialog text, and how wide a line of it may run.
++DIALOG_LEFT = 8
++DIALOG_WIDTH = BAR_RECT[2] - 2 * DIALOG_LEFT
++
++# The action menu's panel, on the right of the bar, and the left edges of
++# its two columns of labels.
++ACTION_PANEL_RECT = (154, 108, 102, 36)
++ACTION_COLUMNS = (167, 208)
++# The technique menu's two columns of names, across the whole bar.
++TECHNIQUE_COLUMNS = (14, 136)
++
++# Labels in the bar are this tall, with their capitals on the top row: the
++# 7 px capitals, 2 px descenders and a spare row, so the cursor centres on
++# whole pixels at every scale.
++LABEL_HEIGHT = 10
++# Gap between the cursor's right edge and its label.
++CURSOR_GAP = 1
++# The cursor's top sits this far above its label's capitals.
++CURSOR_RAISE = 1
++
++# Unavailable options: darker than the menus' usual grey, which is hard to
++# see on the bar's white.
++UNAVAILABLE_COLOR: ColorLike = (150, 150, 150)
++# Stat names in the technique details, as on the team menu.
++STAT_LABEL_COLOR: ColorLike = (24, 48, 128)
++
++
++def bar_cells(columns: tuple[int, int]) -> list[tuple[int, int]]:
++    """(left, capital top) of each cell of a 2 x 2 grid on the bar's rows,
++    in reading order."""
++    return [(left, top) for top in BAR_ROWS for left in columns]
++
++
++def arbata_font(locale: LocaleConfig) -> Font:
++    """Arbata at its design size, for drawing at nominal size."""
++    return Font(fetch_asset("font", locale.arbata_font_file), FONT_SIZE_ARBATA)
++
++
++def minimal_font(locale: LocaleConfig) -> Font:
++    """Minimal3x5 at its design size, for drawing at nominal size."""
++    return Font(
++        fetch_asset("font", locale.minimal_font_file), FONT_SIZE_BIGGEST
++    )
++
++
++def make_bar_text_area(
++    locale: LocaleConfig,
++    font_color: ColorLike,
++    scaling: ScalingStrategy,
++) -> PixelTextArea:
++    """A text area over the whole bar, typing on the bar's two rows."""
++    return PixelTextArea(
++        font=arbata_font(locale),
++        font_color=font_color,
++        rect=Rect(scaling.scale_tuple(BAR_RECT)),
++        scaling=scaling,
++        origin=(DIALOG_LEFT, BAR_ROWS[0] - BAR_RECT[1]),
++        line_pitch=LINE_PITCH,
++        max_width=DIALOG_WIDTH,
++        max_lines=len(BAR_ROWS),
++    )
+diff --git a/tuxemon/ui/combat_text_display.py b/tuxemon/ui/combat_text_display.py
+index c2e9b7c..71f5c27 100644
+--- a/tuxemon/ui/combat_text_display.py
++++ b/tuxemon/ui/combat_text_display.py
+@@ -6,28 +6,55 @@ import logging
+ from collections.abc import Callable
+ from typing import TYPE_CHECKING, Any
+ 
++from pygame import SRCALPHA
+ from pygame.rect import Rect
+ from pygame.surface import Surface
+ 
++from tuxemon.graphics import ColorLike, scale_surface
+ from tuxemon.sprite import Sprite
++from tuxemon.ui.combat_bar import arbata_font, minimal_font
++from tuxemon.ui.pixel_text import CAP_REFERENCE, blit_text
+ 
+ logger = logging.getLogger(__name__)
+ 
+ if TYPE_CHECKING:
++    from tuxemon.config import LocaleConfig
+     from tuxemon.entity.npc import NPC
++    from tuxemon.scaling import ScalingStrategy
++
++# Layout keys used by layouts that predate the pixel-font HUD text.
++FALLBACK_KEY = "hud_line1"
+ 
+ 
+ class CombatTextDisplay:
+-    """Handles the drawing of dynamic text labels (Name, Level, Status)
+-    onto a monster's HUD sprite image."""
++    """
++    Draws a monster's name and level onto its HUD sprite image.
++
++    The text is drawn at nominal size in the pixel fonts (the name in
++    Arbata, the level in Minimal3x5), then scaled up whole, as on the team
++    menu.
++    """
+ 
+     def __init__(
+         self,
+         get_rect_func: Callable[[Any, str], Rect],
+-        shadow_text_func: Callable[[str], Surface],
++        scaling: ScalingStrategy,
++        locale: LocaleConfig,
++        font_color: ColorLike,
+     ) -> None:
+         self._get_rect = get_rect_func
+-        self._shadow_text = shadow_text_func
++        self.scale = scaling.scale_int(1)
++        self.font_color = font_color
++        self.name_font = arbata_font(locale)
++        self.level_font = minimal_font(locale)
++
++    def _nominal_pos(self, owner: NPC, key: str) -> tuple[int, int]:
++        """A layout entry's position, in nominal px."""
++        try:
++            rect = self._get_rect(owner, key)
++        except ValueError:
++            rect = self._get_rect(owner, FALLBACK_KEY)
++        return rect.x // self.scale, rect.y // self.scale
+ 
+     def draw_text(
+         self,
+@@ -41,9 +68,39 @@ class CombatTextDisplay:
+ 
+         hud.image.blit(hud.base_image, (0, 0))
+ 
+-        line1_rect = self._get_rect(owner, "hud_line1")
+-        line2_rect = self._get_rect(owner, "hud_line2")
++        width, height = hud.image.get_size()
++        nominal = Surface(
++            (width // self.scale, height // self.scale), SRCALPHA
++        )
++
++        name_left, cap_top = self._nominal_pos(owner, "hud_name")
++        blit_text(
++            nominal,
++            self.name_font,
++            label_data["name"],
++            cap_top=cap_top,
++            left=name_left,
++            color=self.font_color,
++        )
++
++        level = label_data["level"]
++        if level:
++            inset, _ = self._nominal_pos(owner, "hud_level")
++            # The level's capitals end on the same row as the name's.
++            name_caps = self.name_font.render(CAP_REFERENCE, False, (0, 0, 0))
++            level_caps = self.level_font.render(level, False, (0, 0, 0))
++            level_top = (
++                cap_top
++                + name_caps.get_bounding_rect().height
++                - level_caps.get_bounding_rect().height
++            )
++            blit_text(
++                nominal,
++                self.level_font,
++                level,
++                cap_top=level_top,
++                right=nominal.get_width() - inset,
++                color=self.font_color,
++            )
+ 
+-        hud.image.blit(self._shadow_text(label_data["line1"]), line1_rect)
+-        if label_data["line2"]:
+-            hud.image.blit(self._shadow_text(label_data["line2"]), line2_rect)
++        hud.image.blit(scale_surface(nominal, self.scale), (0, 0))
+diff --git a/tuxemon/ui/pixel_text.py b/tuxemon/ui/pixel_text.py
+new file mode 100644
+index 0000000..415fb5e
+--- /dev/null
++++ b/tuxemon/ui/pixel_text.py
+@@ -0,0 +1,221 @@
++# SPDX-License-Identifier: GPL-3.0
++# Copyright (c) 2014-2026 William Edwards <shadowapex@gmail.com>, Benjamin Bean <superman2k5@gmail.com>
++"""
++Text drawn on the nominal 256 x 144 pixel grid.
++
++The pixel fonts (Arbata, Minimal3x5) only render crisply at their design
++size. Text is drawn unscaled onto a nominal surface, which is then scaled up
++whole, so every glyph pixel lands on a whole block of screen pixels.
++"""
++
++from __future__ import annotations
++
++from typing import TYPE_CHECKING
++
++from pygame import SRCALPHA
++from pygame.font import Font
++from pygame.rect import Rect
++from pygame.surface import Surface
++
++from tuxemon.graphics import ColorLike, scale_surface
++from tuxemon.ui.text import TextArea
++
++if TYPE_CHECKING:
++    from tuxemon.scaling import ScalingStrategy
++
++# A capital letter, used to find where a font's capitals start.
++CAP_REFERENCE = "H"
++
++
++def ink_width(font: Font, text: str) -> int:
++    """Width of the glyphs (not the font's spacing) of ``text``."""
++    return font.render(text, False, (0, 0, 0)).get_bounding_rect().width
++
++
++def blit_ink(
++    surface: Surface,
++    font: Font,
++    text: str,
++    top: int,
++    left: int | None = None,
++    right: int | None = None,
++    color: ColorLike = (0, 0, 0),
++) -> None:
++    """Draw text so its glyphs (not the font's empty rows) start at ``top``,
++    and start at ``left`` or end at ``right``, in ``color``."""
++    image = font.render(text, False, color)
++    ink = image.get_bounding_rect()
++    x = left - ink.left if left is not None else (right or 0) - ink.right
++    surface.blit(image, (x, top - ink.top))
++
++
++def cap_offset(font: Font) -> int:
++    """Rows above a capital letter in the font's rendered lines."""
++    return font.render(CAP_REFERENCE, False, (0, 0, 0)).get_bounding_rect().top
++
++
++def blit_text(
++    surface: Surface,
++    font: Font,
++    text: str,
++    cap_top: int,
++    left: int | None = None,
++    right: int | None = None,
++    color: ColorLike = (0, 0, 0),
++) -> int:
++    """
++    Draw text so its capitals start at ``cap_top`` and its glyphs start at
++    ``left`` or end at ``right``. Unlike blit_ink, text with no capitals or
++    with descenders sits on the same line as any other text.
++
++    Returns the width of the glyphs drawn.
++    """
++    if not text:
++        return 0
++    image = font.render(text, False, color)
++    ink = image.get_bounding_rect()
++    x = left - ink.left if left is not None else (right or 0) - ink.right
++    surface.blit(image, (x, cap_top - cap_offset(font)))
++    return ink.width
++
++
++def render_label(
++    font: Font,
++    text: str,
++    color: ColorLike,
++    height: int,
++    scale: int,
++) -> Surface:
++    """
++    A label ``height`` nominal px tall, its capitals on the top row and its
++    glyphs starting at the left edge, scaled up by ``scale``.
++    """
++    width = max(1, ink_width(font, text))
++    nominal = Surface((width, height), SRCALPHA)
++    blit_text(nominal, font, text, cap_top=0, left=0, color=color)
++    return scale_surface(nominal, scale)
++
++
++def wrap_text(font: Font, text: str, max_width: int) -> list[str]:
++    """Break text into lines no wider than ``max_width`` nominal px.
++
++    Explicit newlines start a new line. A word wider than a whole line is
++    left on a line of its own.
++    """
++    lines: list[str] = []
++    for paragraph in text.split("\n"):
++        line = ""
++        for word in paragraph.split(" "):
++            candidate = f"{line} {word}" if line else word
++            if line and font.size(candidate)[0] > max_width:
++                lines.append(line)
++                line = word
++            else:
++                line = candidate
++        lines.append(line)
++    return lines
++
++
++class PixelTextArea(TextArea):
++    """
++    A text area that types its text out on the nominal pixel grid.
++
++    Lines sit ``line_pitch`` nominal px apart, with the first line's
++    capitals ``origin`` px from the area's top left. The area shows up to
++    ``max_lines`` lines: longer text is split into pages with paginate, and
++    the alert manager shows them one at a time.
++    """
++
++    def __init__(
++        self,
++        font: Font,
++        font_color: ColorLike,
++        rect: Rect,
++        scaling: ScalingStrategy,
++        origin: tuple[int, int],
++        line_pitch: int,
++        max_width: int,
++        max_lines: int,
++    ) -> None:
++        super().__init__(
++            font=font, font_color=font_color, rect=rect, scaling=scaling
++        )
++        self.scale = scaling.scale_int(1)
++        self.origin = origin
++        self.line_pitch = line_pitch
++        self.max_width = max_width
++        self.max_lines = max_lines
++        self._lines: list[str] = []
++        self._shown = 0
++
++    def paginate(self, text: str) -> list[str]:
++        """Split text into pages of at most ``max_lines`` wrapped lines."""
++        lines = wrap_text(self.font, text, self.max_width)
++        return [
++            "\n".join(lines[start : start + self.max_lines])
++            for start in range(0, len(lines), self.max_lines)
++        ]
++
++    @property
++    def _length(self) -> int:
++        return sum(len(line) for line in self._lines)
++
++    def _wrap(self) -> None:
++        lines = wrap_text(self.font, self._text, self.max_width)
++        # Text set directly (not paged by the alert manager) shows its
++        # first page.
++        self._lines = lines[: self.max_lines]
++
++    def _render_static_text(self) -> None:
++        self._wrap()
++        self._shown = self._length
++        self._redraw()
++
++    def _start_text_animation(self) -> None:
++        self._wrap()
++        self._shown = 0
++        self.drawing_text = True
++        self._redraw()
++
++    def __next__(self) -> None:
++        if not self.animated or not self.drawing_text:
++            self.drawing_text = False
++            raise StopIteration
++        if self._shown >= self._length:
++            # Like TextArea, finish on the call after the last character.
++            self.drawing_text = False
++            raise StopIteration
++        self._shown += 1
++        self._redraw()
++
++    def _redraw(self) -> None:
++        width, height = self.rect.size
++        nominal = Surface(
++            (width // self.scale, height // self.scale), SRCALPHA
++        )
++
++        # Split the characters shown so far over the lines.
++        visible: list[str] = []
++        remaining = self._shown
++        for line in self._lines:
++            if remaining <= 0:
++                break
++            visible.append(line[:remaining])
++            remaining -= len(line)
++
++        left, top = self.origin
++        rows_above_caps = cap_offset(self.font)
++        for row, text in enumerate(visible):
++            # Place each line by its whole text's glyph edge, so the line
++            # doesn't shift sideways as it is typed.
++            full = self.font.render(self._lines[row], False, (0, 0, 0))
++            image = self.font.render(text, False, self.font_color)
++            nominal.blit(
++                image,
++                (
++                    left - full.get_bounding_rect().left,
++                    top + row * self.line_pitch - rows_above_caps,
++                ),
++            )
++
++        self.image = scale_surface(nominal, self.scale)
+diff --git a/tuxemon/ui/text.py b/tuxemon/ui/text.py
+index 5d76a33..5cc80a9 100644
+--- a/tuxemon/ui/text.py
++++ b/tuxemon/ui/text.py
+@@ -160,6 +160,14 @@ class TextArea(Sprite):
+         else:
+             self._render_static_text()
+ 
++    def paginate(self, text: str) -> list[str]:
++        """
++        Split text into the pages this area shows one at a time.
++
++        A plain text area shows all its text at once, so it has one page.
++        """
++        return [text]
++
+     def set_overflow_behavior(self, behavior: TextOverflow) -> None:
+         self.overflow_behavior = behavior
+ 

@@ -34,6 +34,8 @@ def graphics():
     g.hud.exp_bar_height = 6
     g.hud.exp_bar_top = 31
     g.hud.bar_right_padding = 8
+    g.hud.hp_bar_right_padding = 9
+    g.hud.hp_bar_opponent_right_padding = 12
     return g
 
 

@@ -44,13 +44,18 @@ class CombatBars:
                 top_offset = (
                     gh.hp_player_top if _sprite.player else gh.hp_opponent_top
                 )
+                right_padding = (
+                    gh.hp_bar_right_padding
+                    if _sprite.player
+                    else gh.hp_bar_opponent_right_padding
+                )
 
                 rect = self.create_rect_for_bar(
                     _sprite,
                     gh.hp_bar_width,
                     gh.hp_bar_height,
                     top_offset,
-                    gh.bar_right_padding,
+                    right_padding,
                 )
                 # HP is not resynced here: damage lands well before
                 # check_party_hp animates it, and that pass covers every

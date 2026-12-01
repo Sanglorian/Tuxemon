@@ -24,13 +24,13 @@ LAYOUT_COORDINATES:
     # HUD position for the first monster in a 2 vs 2 setup.
     # It rests 2 nominal px from the right edge of the screen: the panel is
     # 102 px wide and the screen is 256, so x = 256 - 2 - 102.
-    hud0: [152, 38, 110, 50]
-    monster_status_icon: [160, 76, 9, 9]         # status icon for single battle
-    monster_status_icon_slot_0: [166, 74, 9, 9] # status icon for first monster in 2 vs 2 setup
+    hud0: [152, 37, 110, 50]
+    monster_status_icon: [160, 77, 9, 9]         # status icon for single battle
+    monster_status_icon_slot_0: [165, 74, 9, 9] # status icon for first monster in 2 vs 2 setup
     # HUD position for the second monster in a 2 vs 2 setup,
     # keeping its -16 nominal px stagger from the first
-    hud1: [136, 58, 110, 50]
-    monster_status_icon_slot_1: [150, 94, 9, 9] # status icon for second monster in 2 vs 2 setup
+    hud1: [136, 59, 110, 50]
+    monster_status_icon_slot_1: [149, 96, 9, 9] # status icon for second monster in 2 vs 2 setup
     # Tuxeball icon strip (left side, shows number of available monsters)
     party: [145, 57, 110, 50] # placed just below the HUD region
     # Monster box image position for single monster
@@ -47,12 +47,17 @@ LAYOUT_COORDINATES:
     hud_line1: [12, 11, 1, 1]  # top line: monster, lv, etc.
     hud_line2: [12, 19, 1, 1]  # second line: position hp_bar
     # Pixel-font HUD text, in nominal px within the HUD image.
-    # hud_name: [left, top of capitals] of the monster's name, 2 px below
+    # hud_name: [left, top of capitals] of the monster's name, 3 px below
     # the HUD's top border, which leaves room for descenders above the HP bar.
     # hud_level: [inset from the image's right edge, top of the name's
     # capitals] of the right end of the level, which sits on the name's line.
-    hud_name: [12, 9, 1, 1]
-    hud_level: [9, 9, 1, 1]
+    hud_name: [12, 10, 1, 1]
+    hud_level: [9, 10, 1, 1]
+    # The double battle HUD art has 2 px less shadow left of the box, so
+    # its name starts 2 px further left in the image: the same place in
+    # the box. (The level and HP bar are placed from the right edge, which
+    # is the same distance from the box in both.)
+    hud_name_double: [10, 10, 1, 1]
 
   # OPPONENT layout. Monster appears upper-right; HUD panel slides in from the left.
   # "Right" refers to where the monster stands, not the HUD.
@@ -64,10 +69,10 @@ LAYOUT_COORDINATES:
     home1: [170, 18, 96, 70]
     hud: [18, 0, 85, 30]
     hud0: [18, -4, 85, 30]
-    monster_status_icon: [13, 13, 9, 9]  # aligned with the hp bar, as the slots below
-    monster_status_icon_slot_0: [14, 12, 9, 9]
-    hud1: [34, 17, 85, 30]
-    monster_status_icon_slot_1: [30, 33, 9, 9]
+    monster_status_icon: [11, 14, 9, 9]  # aligned with the hp bar, as the slots below
+    monster_status_icon_slot_0: [11, 13, 9, 9]
+    hud1: [34, 18, 85, 30]
+    monster_status_icon_slot_1: [27, 35, 9, 9]
     party: [18, 12, 85, 30]
     monster_box_home: [188, 64, 2, 2]
     monster_box_home0: [158, 68, 2, 2]
@@ -76,8 +81,10 @@ LAYOUT_COORDINATES:
     hud_line1: [5, 5, 1, 1]
     hud_line2: [5, 13, 1, 1]
     # Pixel-font HUD text, as for LEFT_COMBAT.
-    hud_name: [5, 3, 1, 1]
-    hud_level: [12, 3, 1, 1]
+    hud_name: [5, 4, 1, 1]
+    hud_level: [12, 4, 1, 1]
+    # 1 px less shadow left of the box in the double battle art.
+    hud_name_double: [4, 4, 1, 1]
 
   # Used only in 3-player battles (not double battles).
   CENTER_COMBAT:

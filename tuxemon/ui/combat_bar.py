@@ -41,10 +41,6 @@ ACTION_COLUMNS = (167, 208)
 # The technique menu's two columns of names, across the whole bar.
 TECHNIQUE_COLUMNS = (14, 136)
 
-# Labels in the bar are this tall, with their capitals on the top row: the
-# 7 px capitals, 2 px descenders and a spare row, so the cursor centres on
-# whole pixels at every scale.
-LABEL_HEIGHT = 10
 # Gap between the cursor's right edge and its label.
 CURSOR_GAP = 1
 # The cursor's top sits this far above its label's capitals.

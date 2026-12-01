@@ -575,6 +575,7 @@ class CombatAnimations(Menu[None], ABC):
             hud=hud,
             owner=owner,
             label_data=label_data,
+            is_double=self.combat_session.is_double,
         )
 
         # draw_text resets the HUD to its blank base image, wiping the bars

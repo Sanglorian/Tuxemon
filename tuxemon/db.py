@@ -2248,11 +2248,11 @@ class BattleHudModel(BaseModel):
         8, ge=1, description="Default height (scaled units) of the HP bar."
     )
     hp_player_top: int = Field(
-        18,
+        19,
         description="Vertical offset from the top of the player's HUD sprite to place the HP bar.",
     )
     hp_opponent_top: int = Field(
-        12,
+        13,
         description="Vertical offset from the top of the opponent's HUD sprite to place the HP bar.",
     )
     exp_bar_height: int = Field(
@@ -2265,6 +2265,14 @@ class BattleHudModel(BaseModel):
     bar_right_padding: int = Field(
         8,
         description="Horizontal padding between the right edge of the HUD sprite and the bar's right edge.",
+    )
+    single_hp_offset_x: int = Field(
+        -1,
+        description="Extra horizontal shift of the HP bar in single battles, in nominal pixels (negative moves it left).",
+    )
+    single_hp_offset_y: int = Field(
+        2,
+        description="Extra vertical shift of the HP bar in single battles, in nominal pixels (positive moves it down).",
     )
 
     @field_validator(

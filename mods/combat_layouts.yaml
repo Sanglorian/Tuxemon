@@ -24,9 +24,9 @@ LAYOUT_COORDINATES:
     # HUD position for the first monster in a 2 vs 2 setup.
     # It rests 2 nominal px from the right edge of the screen: the panel is
     # 102 px wide and the screen is 256, so x = 256 - 2 - 102.
-    hud0: [152, 38, 110, 50]
+    hud0: [152, 37, 110, 50]
     monster_status_icon: [160, 76, 9, 9]         # status icon for single battle
-    monster_status_icon_slot_0: [166, 74, 9, 9] # status icon for first monster in 2 vs 2 setup
+    monster_status_icon_slot_0: [166, 73, 9, 9] # status icon for first monster in 2 vs 2 setup
     # HUD position for the second monster in a 2 vs 2 setup,
     # keeping its -16 nominal px stagger from the first
     hud1: [136, 58, 110, 50]

@@ -112,7 +112,11 @@ class CombatAnimations(Menu[None], ABC):
     def refresh_ui(self) -> None:
         """Call this whenever HP or EXP changes."""
         current_graphics = self.env.get_battle_graphics()
-        self.bars.draw_bars(self.hud_manager.hud_map, current_graphics)
+        self.bars.draw_bars(
+            self.hud_manager.hud_map,
+            current_graphics,
+            is_double=self.combat_session.is_double,
+        )
 
     def refresh_status_icons(self) -> None:
         """Rebuild the condition icons of every monster on the battlefield."""

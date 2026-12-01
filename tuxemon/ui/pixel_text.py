@@ -83,27 +83,39 @@ def render_label(
     font: Font,
     text: str,
     color: ColorLike,
-    height: int,
     scale: int,
 ) -> Surface:
     """
-    A label ``height`` nominal px tall, its capitals on the top row and its
-    glyphs starting at the left edge, scaled up by ``scale``.
+    A label one line of the font tall, with its glyphs starting at the left
+    edge, scaled up by ``scale``.
+
+    The whole line is kept, so marks that reach past the capitals and
+    descenders (brackets, accents) aren't cut off; the capitals start
+    cap_offset(font) rows down.
     """
     width = max(1, ink_width(font, text))
-    nominal = Surface((width, height), SRCALPHA)
-    blit_text(nominal, font, text, cap_top=0, left=0, color=color)
+    nominal = Surface((width, font.get_height()), SRCALPHA)
+    blit_text(
+        nominal, font, text, cap_top=cap_offset(font), left=0, color=color
+    )
     return scale_surface(nominal, scale)
 
 
 def wrap_text(font: Font, text: str, max_width: int) -> list[str]:
     """Break text into lines no wider than ``max_width`` nominal px.
 
-    Explicit newlines start a new line. A word wider than a whole line is
-    left on a line of its own.
+    Explicit newlines start a new line. Blank lines (empty or only spaces)
+    at the start and end are dropped: combat messages are built up as
+    "\n" + line, so they often start with one. A word wider than a whole
+    line is left on a line of its own.
     """
+    paragraphs = text.split("\n")
+    while paragraphs and not paragraphs[0].strip():
+        paragraphs.pop(0)
+    while paragraphs and not paragraphs[-1].strip():
+        paragraphs.pop()
     lines: list[str] = []
-    for paragraph in text.split("\n"):
+    for paragraph in paragraphs or [""]:
         line = ""
         for word in paragraph.split(" "):
             candidate = f"{line} {word}" if line else word

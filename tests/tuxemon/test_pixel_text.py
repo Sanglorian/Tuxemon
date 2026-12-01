@@ -61,6 +61,29 @@ def test_wrap_text_keeps_newlines(font):
     assert wrap_text(font, "one\ntwo", 240) == ["one", "two"]
 
 
+def test_wrap_text_drops_blank_lines_at_ends(font):
+    assert wrap_text(font, "\nAgnigon used Stabilo!\n", 240) == [
+        "Agnigon used Stabilo!"
+    ]
+
+
+def test_wrap_text_drops_space_only_lines_at_ends(font):
+    assert wrap_text(font, " \n\nAgnigon ran away!\n ", 240) == [
+        "Agnigon ran away!"
+    ]
+
+
+def test_wrap_text_keeps_blank_lines_between(font):
+    assert wrap_text(font, "one\n\ntwo", 240) == ["one", "", "two"]
+
+
+def test_message_starting_with_newline_uses_first_row(font):
+    area = make_area(font)
+    area.text = "\nAgnigon used Stabilo!"
+    type_all(area)
+    assert ink_rows(area.image)[0] == 8
+
+
 def test_wrap_text_long_word_gets_own_line(font):
     word = "W" * 40
     assert wrap_text(font, f"a {word}", 50) == ["a", word]
@@ -79,10 +102,22 @@ def test_blit_text_aligns_capitals_not_ink(font):
 
 
 def test_render_label_is_whole_scale(font):
-    label = render_label(font, "Fight", BLACK, height=10, scale=3)
-    single = render_label(font, "Fight", BLACK, height=10, scale=1)
-    assert label.get_size() == (single.get_width() * 3, 30)
-    assert label.get_bounding_rect().top == 0
+    label = render_label(font, "Fight", BLACK, scale=3)
+    single = render_label(font, "Fight", BLACK, scale=1)
+    assert label.get_size() == (
+        single.get_width() * 3,
+        single.get_height() * 3,
+    )
+    assert single.get_bounding_rect().top == cap_offset(font)
+
+
+def test_render_label_keeps_brackets(font):
+    """Brackets reach past the capitals and baseline; none is cut off."""
+    label = render_label(font, "Stabilo (1)", BLACK, scale=1)
+    ink = label.get_bounding_rect()
+    brackets = font.render("()", False, BLACK).get_bounding_rect()
+    assert ink.height == brackets.height
+    assert ink.top == brackets.top
 
 
 def test_text_area_types_one_char_per_step(font):

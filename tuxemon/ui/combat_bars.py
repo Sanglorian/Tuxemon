@@ -33,19 +33,9 @@ class CombatBars:
         self,
         hud: MutableMapping[Monster, Sprite],
         graphics: BattleGraphicsModel,
-        is_double: bool = False,
     ) -> None:
         """Called every time the HUD needs a refresh."""
         gh = graphics.hud
-        # Single battles use their own HUD art, where the HP bar sits
-        # slightly lower and further left than on the double battle HUDs.
-        hp_offset = (
-            (0, 0)
-            if is_double
-            else self.context.scaling.scale_point(
-                (gh.single_hp_offset_x, gh.single_hp_offset_y)
-            )
-        )
 
         for monster, _sprite in hud.items():
             # Always draw HP bar if graphics available
@@ -53,15 +43,19 @@ class CombatBars:
                 top_offset = (
                     gh.hp_player_top if _sprite.player else gh.hp_opponent_top
                 )
+                right_padding = (
+                    gh.hp_bar_right_padding
+                    if _sprite.player
+                    else gh.hp_bar_opponent_right_padding
+                )
 
                 rect = self.create_rect_for_bar(
                     _sprite,
                     gh.hp_bar_width,
                     gh.hp_bar_height,
                     top_offset,
-                    gh.bar_right_padding,
+                    right_padding,
                 )
-                rect.move_ip(hp_offset)
                 self.get_hp_bar(monster).draw(_sprite.image, rect)
 
             # Always draw EXP bar for player if graphics available

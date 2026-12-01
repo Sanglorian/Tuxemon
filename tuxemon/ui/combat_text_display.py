@@ -48,21 +48,29 @@ class CombatTextDisplay:
         self.name_font = arbata_font(locale)
         self.level_font = minimal_font(locale)
 
-    def _nominal_pos(self, owner: NPC, key: str) -> tuple[int, int]:
-        """A layout entry's position, in nominal px."""
-        try:
-            rect = self._get_rect(owner, key)
-        except ValueError:
-            rect = self._get_rect(owner, FALLBACK_KEY)
-        return rect.x // self.scale, rect.y // self.scale
+    def _nominal_pos(self, owner: NPC, *keys: str) -> tuple[int, int]:
+        """The first of the layout entries that exists, in nominal px."""
+        for key in (*keys, FALLBACK_KEY):
+            try:
+                rect = self._get_rect(owner, key)
+            except ValueError:
+                continue
+            return rect.x // self.scale, rect.y // self.scale
+        raise ValueError(f"No layout entry for HUD text: {keys}")
 
     def draw_text(
         self,
         hud: Sprite,
         owner: NPC,
         label_data: dict[str, str],
+        is_double: bool = False,
     ) -> None:
-        """Draws the provided text data onto the HUD sprite image."""
+        """Draws the provided text data onto the HUD sprite image.
+
+        Double battles use narrower HUD art, with less shadow left of the
+        box, so they have their own name position (hud_name_double), which
+        puts the name in the same place within the box.
+        """
         if hud.base_image is None:
             return
 
@@ -73,7 +81,8 @@ class CombatTextDisplay:
             (width // self.scale, height // self.scale), SRCALPHA
         )
 
-        name_left, cap_top = self._nominal_pos(owner, "hud_name")
+        name_keys = ("hud_name_double",) if is_double else ()
+        name_left, cap_top = self._nominal_pos(owner, *name_keys, "hud_name")
         blit_text(
             nominal,
             self.name_font,

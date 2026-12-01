@@ -38,7 +38,6 @@ from tuxemon.ui.combat_bar import (
     BAR_RECT,
     CURSOR_GAP,
     CURSOR_RAISE,
-    LABEL_HEIGHT,
     STAT_LABEL_COLOR,
     TECHNIQUE_COLUMNS,
     UNAVAILABLE_COLOR,
@@ -48,7 +47,7 @@ from tuxemon.ui.combat_bar import (
     minimal_font,
 )
 from tuxemon.ui.graphic_box import GraphicBox
-from tuxemon.ui.pixel_text import blit_text, render_label
+from tuxemon.ui.pixel_text import blit_text, cap_offset, render_label
 
 if TYPE_CHECKING:
     from tuxemon.base_client import BaseClient
@@ -95,17 +94,20 @@ class BarGridMenu(Menu[ItemT]):
         scale_int = self.client.context.scaling.scale_int
         arrow = self.cursor_controller.arrow
         arrow.x_offset = -scale_int(CURSOR_GAP)
-        # Items are LABEL_HEIGHT tall, so their midleft is half that below
-        # the capitals; the arrow's top sits CURSOR_RAISE above them.
+        # A label is a line of the font tall, with its capitals
+        # label_cap_row rows down; the arrow's top sits CURSOR_RAISE above
+        # the capitals.
         arrow.y_offset = (
             arrow.rect.height // 2
             - scale_int(CURSOR_RAISE)
-            - scale_int(LABEL_HEIGHT) // 2
+            + scale_int(self.label_cap_row)
+            - scale_int(self.label_font.get_height()) // 2
         )
 
     def setup_resources(self) -> None:
         super().setup_resources()
         self.label_font: Font = arbata_font(self.client.config.locale)
+        self.label_cap_row = cap_offset(self.label_font)
 
     def render_label(
         self, text: str, color: ColorLike | None = None
@@ -114,7 +116,6 @@ class BarGridMenu(Menu[ItemT]):
             self.label_font,
             text,
             color or self.font_color,
-            LABEL_HEIGHT,
             self.client.context.scaling.scale_int(1),
         )
 
@@ -131,8 +132,10 @@ class BarGridMenu(Menu[ItemT]):
                 f"{self.name} has room for {len(self.cells)} items, "
                 f"not {len(items)}"
             )
-        for item, cell in zip(items, self.cells):
-            item.rect.topleft = scale_point(cell)
+        for item, (left, cap_top) in zip(items, self.cells):
+            item.rect.topleft = scale_point(
+                (left, cap_top - self.label_cap_row)
+            )
 
     def change_selection(self, index: int, animate: bool = True) -> None:
         # The cursor jumps, so it never stops between pixels.

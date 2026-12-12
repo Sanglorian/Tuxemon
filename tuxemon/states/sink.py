@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from pygame.draw import circle
 from pygame.surface import Surface
 
+from tuxemon import prepare
 from tuxemon.platform.const.graphics import RED_COLOR
 from tuxemon.state.state import State
 
@@ -28,6 +29,9 @@ class SinkState(State):
         return None
 
     def draw(self, surface: Surface) -> None:
+        # The red "input blocked" indicator is a debugging aid only.
+        if not prepare.DEV_TOOLS:
+            return
         indicator_size = 30  # pixels
         # Position: bottom-right corner with a small margin
         x = surface.get_width() - indicator_size - 8

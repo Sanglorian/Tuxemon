@@ -9,6 +9,14 @@ from pygame_menu.menu import Menu
 
 from tuxemon.locale.locale import T
 from tuxemon.menu.menu import PygameMenuState
+from tuxemon.menu.pixel_grid import (
+    ARBATA_POPUP_MARGIN,
+    finish_pixel_menu,
+    fit_popup,
+    pixel_background,
+    setup_pixel_theme,
+    uses_arbata,
+)
 from tuxemon.platform.const.graphics import BG_MISSIONS
 
 if TYPE_CHECKING:
@@ -42,6 +50,11 @@ class ShopChoiceState(PygameMenuState):
         self.economy = npc.economy
 
         width, height = client.context.resolution
+        scale = client.context.scaling.scale_int(1)
+        locale = client.config.locale
+        # Arbata is drawn at its pixel size, so the menu can sit on the
+        # nominal pixel grid; other locales' fonts can't.
+        pixel_perfect = uses_arbata(locale)
 
         super().__init__(
             client=client,
@@ -52,8 +65,15 @@ class ShopChoiceState(PygameMenuState):
 
         theme = self._setup_theme(BG_MISSIONS)
         theme.widget_alignment = ALIGN_CENTER
+        if pixel_perfect:
+            setup_pixel_theme(theme, locale, self.font_type, scale)
+            theme.background_color = pixel_background(BG_MISSIONS, scale)
         self._menu_config["theme"] = theme
         self._build_menu(self.menu)
+        if pixel_perfect:
+            finish_pixel_menu(self.menu, scale, ARBATA_POPUP_MARGIN)
+            # Sized to the entries, like the other choice popups.
+            fit_popup(self.menu, scale, (width, height))
         self.reset_theme()
 
     def _build_menu(self, menu: Menu) -> None:

@@ -27,6 +27,7 @@ from tuxemon.menu.pixel_grid import (
     setup_pixel_app,
     uses_arbata,
 )
+from tuxemon.platform.const import buttons
 from tuxemon.platform.const.graphics import BG_PHONE_CONTACTS
 from tuxemon.platform.const.sizes import UNKNOWN_MAP_SLUG
 from tuxemon.tools import open_dialog
@@ -34,6 +35,7 @@ from tuxemon.tools import open_dialog
 if TYPE_CHECKING:
     from tuxemon.base_client import BaseClient
     from tuxemon.entity.npc import NPC
+    from tuxemon.platform.events import PlayerInput
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +65,11 @@ _BAR_PERCENT_PER_PX = 2
 _BAR_HEIGHT = 7
 _BAR_EMPTY_COLOR = (255, 255, 255)
 _BAR_FILL_COLOR = (112, 168, 64)
+
+# Holding left or right on the dial (with Arbata) turns it 0.1 MHz at a
+# time: after a short delay, at a steady rate (whatever the frame rate).
+_DIAL_REPEAT_DELAY = 0.35
+_DIAL_REPEAT_INTERVAL = 0.05
 
 
 class Loader:
@@ -452,10 +459,17 @@ class NuPhoneRadioTuner(NuPhoneRadioBase):
                 items=frequencies,
                 default=max(0, min(default, steps)),
                 style="classic",
-                onchange=lambda _item, value: self._tune_radio(value),
                 align=ALIGN_CENTER,
             )
+            # Set after it's made: the selector steps up to its default
+            # one item at a time, and with the callback already set each
+            # step would tune the radio (and start the station's broadcast,
+            # under this state, before it's even open).
+            self._dial.set_onchange(
+                lambda _item, value: self._tune_radio(value)
+            )
             self._dial.set_sformat("{0} < {1} >")
+            self._dial_next_step = 0.0
             self._space(menu, 10)
             self._signal_strength = 0
             self.signal_bar: Any = menu.add.label(
@@ -498,6 +512,41 @@ class NuPhoneRadioTuner(NuPhoneRadioBase):
             add_pixel_drawing(
                 self.signal_bar, self.scale, self._draw_signal_bar
             )
+
+    def process_event(self, event: PlayerInput) -> PlayerInput | None:
+        if (
+            self.pixel_perfect
+            and event.button in (buttons.LEFT, buttons.RIGHT)
+            and self.open
+            and self.state_controller.is_interactive()
+            and self.menu.is_enabled()
+            and self.menu.get_selected_widget() is self._dial
+        ):
+            self._turn_dial(event)
+            return None
+        return super().process_event(event)
+
+    def _turn_dial(self, event: PlayerInput) -> None:
+        """Step the dial on a press, then steadily while it's held.
+
+        The menu would step it once a frame (as fast as the game draws,
+        and faster than the needle can show), and wrap round at the ends.
+        Here it steps at most once per event, on a timer kept in the
+        event's hold time, and stops at the ends.
+        """
+        if event.pressed:
+            self._dial_next_step = _DIAL_REPEAT_DELAY
+        elif not event.held or event.hold_duration < self._dial_next_step:
+            return
+        step = -1 if event.button == buttons.LEFT else 1
+        index = self._dial.get_index() + step
+        if not 0 <= index < len(self._dial.get_items()):
+            return
+        self._dial.set_value(index)
+        self._dial._sound.play_key_add()
+        self._tune_radio(float(self._dial.get_value()[0][1]))
+        if not event.pressed:
+            self._dial_next_step = event.hold_duration + _DIAL_REPEAT_INTERVAL
 
     def _draw_dial(self, color: Any) -> Surface:
         """The tuner's dial, with its needle at the selected frequency.

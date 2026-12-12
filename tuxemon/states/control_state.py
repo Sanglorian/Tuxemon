@@ -66,6 +66,8 @@ class ControlState(PygameMenuState):
             setup_pixel_theme(theme, locale, self.font_type, scale)
         self._menu_config["theme"] = theme
 
+        if self.pixel_perfect:
+            self._force_pixel_entries(self.menu)
         self.initialize_items(self.menu)
         if self.pixel_perfect:
             for widget in self.menu.get_widgets():
@@ -89,6 +91,29 @@ class ControlState(PygameMenuState):
         # The fancy style draws its box and arrows at fixed screen sizes;
         # the classic one is all text, so it stays on the pixel grid.
         return "classic" if self.pixel_perfect else "fancy"
+
+    def _force_pixel_entries(self, menu: Menu) -> None:
+        """Make every button and selector added to the menu pixel-perfect.
+
+        Entries passing their own font size or selector style (such as ones
+        added by code that doesn't know about pixel menus) would otherwise
+        be drawn too small and off the grid.
+        """
+        add = menu.add
+
+        def with_pixel_style(
+            original: Callable[..., Any], is_selector: bool
+        ) -> Callable[..., Any]:
+            def add_entry(*args: Any, **kwargs: Any) -> Any:
+                kwargs["font_size"] = self._font_size
+                if is_selector:
+                    kwargs["style"] = self._selector_style
+                return original(*args, **kwargs)
+
+            return add_entry
+
+        add.button = with_pixel_style(add.button, False)  # type: ignore[method-assign]
+        add.selector = with_pixel_style(add.selector, True)  # type: ignore[method-assign]
 
     def initialize_items(self, menu: Menu) -> None:
         def change_state(

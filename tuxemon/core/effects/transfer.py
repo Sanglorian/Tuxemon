@@ -80,6 +80,7 @@ class TransferEffect(CoreEffect):
                 new_status = Status.create(self.condition, dest, dest.steps)
                 result = dest.status.apply_status(session, new_status)
                 done = True
+                extras.extend(result.extras)
                 if result.blocked_reason == BlockedReason.IMMUNE_BY_ITEM:
                     params = {
                         "target": f"{dest.name} ({result.blocked_by})",

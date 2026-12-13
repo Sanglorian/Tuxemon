@@ -11963,7 +11963,7 @@ msgstr ""
 "They love to be captured so their masters can battle them for fun and profit.\n"
 "The strongest win, just like in the world of business.\n"
 "Most monsters are found in the wild. They morph into more advanced forms when they gain experience.\n"
-"But the five Pillars that make up the Cathedral, that is,\n"
+"But the five Pillars that make up the Cathedral,\n"
 "the five allied companies that operate in this region,\n"
 "have improved on nature. This season, we offer five deluxe Tuxemon!"
 

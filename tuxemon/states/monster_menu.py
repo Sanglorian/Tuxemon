@@ -549,9 +549,12 @@ class MonsterStatsDisplay:
     def __init__(self, menu_state: MonsterMenuState) -> None:
         self.menu_state = menu_state
         self.sprite = Sprite()
-        self.sprite.image = Surface((1, 1), SRCALPHA)
-        self.sprite.rect = Rect(0, 0, 1, 1)
         self.menu_state.sprites.add(self.sprite, layer=LAYER_MONSTER_ICONS)
+        # Start at full size, empty. A Sprite keeps the size of the first
+        # image it draws, so a smaller placeholder drawn before the first
+        # selection change (as when the menu is pushed mid-update, like the
+        # faint-replacement picker) would shrink every later image to it.
+        self.update(None)
 
     def update(self, monster: Monster | None) -> None:
         scale = self.menu_state.client.context.scaling.scale_int(1)

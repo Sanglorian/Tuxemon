@@ -74,7 +74,13 @@ class TextArea(Sprite):
         debug_rendering: bool = False,
         line_spacing: int = 0,
         shadow: bool = True,
+        text_renderer: TextRenderer | None = None,
     ) -> None:
+        """
+        Parameters:
+            text_renderer: Draws the text. By default, a TextRenderer for
+                the font, colours and shadow given.
+        """
         super().__init__()
         self.rect = rect.copy()
         self.image = Surface(self.rect.size, SRCALPHA)
@@ -85,7 +91,7 @@ class TextArea(Sprite):
         self.font_shadow = font_shadow
         self.scaling = scaling
 
-        self._text_renderer = TextRenderer(
+        self._text_renderer = text_renderer or TextRenderer(
             scaling=scaling,
             font=self.font,
             font_color=self.font_color,

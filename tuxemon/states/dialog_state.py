@@ -20,6 +20,7 @@ from tuxemon.platform.const.graphics import FONT_SIZE_ARBATA
 from tuxemon.platform.events import PlayerInput
 from tuxemon.sprite import Sprite
 from tuxemon.ui.draw import break_text_into_lines, get_font_height
+from tuxemon.ui.pixel_text_renderer import PixelShadowTextRenderer
 from tuxemon.ui.text import TextArea
 from tuxemon.ui.text_alignment import HorizontalAlignment, VerticalAlignment
 
@@ -120,6 +121,17 @@ class DialogState(PopUpMenu[None]):
                 DIALOG_LINE_HEIGHT
             ) - get_font_height(text_font)
 
+        # Arbata gets the pixel menus' 1 px, 3-layer shadow, which stays on
+        # the pixel grid; other fonts get TextArea's usual shadow.
+        text_renderer = None
+        if self.pixel_text:
+            text_renderer = PixelShadowTextRenderer(
+                scaling=scaling,
+                font_color=final_box_style["font_color"],
+                font=text_font,
+                font_shadow_color=final_box_style["font_shadow"],
+            )
+
         self.dialog_box = TextArea(
             font=text_font,
             font_color=final_box_style["font_color"],
@@ -129,7 +141,7 @@ class DialogState(PopUpMenu[None]):
             h_alignment=final_box_style["h_alignment"],
             v_alignment=final_box_style["v_alignment"],
             line_spacing=line_spacing,
-            shadow=not self.pixel_text,
+            text_renderer=text_renderer,
         )
         self.sprites.add(self.dialog_box)
 

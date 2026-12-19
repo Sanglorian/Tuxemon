@@ -47,6 +47,104 @@ events:
     behav:
     - talk spyder_leathergym_chadfort
     type: event
+  Punter:
+    actions:
+    - char_face spyder_leathergym_punter,player
+    - translated_dialog spyder_leathergym_punter1
+    - set_variable leathergym_bout_winner:null
+    - translated_dialog_choice spyder_leathergym_chad:spyder_leathergym_brad:no,leathergym_bet
+    - char_face spyder_leathergym_punter,down
+    behav:
+    - talk spyder_leathergym_punter
+    conditions:
+    - not variable_set leathergym_bet_won:yes
+    - not variable_set leathergym_bet:spyder_leathergym_chad
+    - not variable_set leathergym_bet:spyder_leathergym_brad
+    type: event
+  Punter Bet Declined:
+    actions:
+    - translated_dialog spyder_leathergym_punter_declined
+    - set_variable leathergym_bet:null
+    conditions:
+    - is variable_set leathergym_bet:no
+    type: event
+  Punter Bet Done:
+    actions:
+    - char_face spyder_leathergym_punter,player
+    - translated_dialog spyder_leathergym_punter_done
+    - char_face spyder_leathergym_punter,down
+    behav:
+    - talk spyder_leathergym_punter
+    conditions:
+    - is variable_set leathergym_bet_won:yes
+    type: event
+  Punter Bet Lose Brad:
+    actions:
+    - translated_dialog spyder_leathergym_punter_lose
+    - set_variable leathergym_bet:null
+    - set_variable leathergym_bout_winner:null
+    conditions:
+    - is variable_set leathergym_bet:spyder_leathergym_brad
+    - is variable_set leathergym_bout_winner:spyder_leathergym_chad
+    type: event
+  Punter Bet Lose Chad:
+    actions:
+    - translated_dialog spyder_leathergym_punter_lose
+    - set_variable leathergym_bet:null
+    - set_variable leathergym_bout_winner:null
+    conditions:
+    - is variable_set leathergym_bet:spyder_leathergym_chad
+    - is variable_set leathergym_bout_winner:spyder_leathergym_brad
+    type: event
+  Punter Bet Pending Brad:
+    actions:
+    - char_face spyder_leathergym_punter,player
+    - translated_dialog spyder_leathergym_punter_pending
+    - char_face spyder_leathergym_punter,down
+    behav:
+    - talk spyder_leathergym_punter
+    conditions:
+    - is variable_set leathergym_bet:spyder_leathergym_brad
+    type: event
+  Punter Bet Pending Chad:
+    actions:
+    - char_face spyder_leathergym_punter,player
+    - translated_dialog spyder_leathergym_punter_pending
+    - char_face spyder_leathergym_punter,down
+    behav:
+    - talk spyder_leathergym_punter
+    conditions:
+    - is variable_set leathergym_bet:spyder_leathergym_chad
+    type: event
+  Punter Bet Win Brad:
+    actions:
+    - translated_dialog spyder_leathergym_punter_win
+    - add_monster pickoon,18
+    - set_variable leathergym_bet_won:yes
+    - set_variable leathergym_bet:null
+    - set_variable leathergym_bout_winner:null
+    conditions:
+    - is variable_set leathergym_bet:spyder_leathergym_brad
+    - is variable_set leathergym_bout_winner:spyder_leathergym_brad
+    type: event
+  Punter Bet Win Chad:
+    actions:
+    - translated_dialog spyder_leathergym_punter_win
+    - add_monster pickoon,18
+    - set_variable leathergym_bet_won:yes
+    - set_variable leathergym_bet:null
+    - set_variable leathergym_bout_winner:null
+    conditions:
+    - is variable_set leathergym_bet:spyder_leathergym_chad
+    - is variable_set leathergym_bout_winner:spyder_leathergym_chad
+    type: event
+  Create Punter:
+    actions:
+    - create_npc spyder_leathergym_punter,11,7
+    - char_face spyder_leathergym_punter,down
+    conditions:
+    - not char_exists spyder_leathergym_punter
+    type: event
   Create Brad:
     actions:
     - create_npc spyder_leathergym_bradfort,15,9
@@ -112,6 +210,7 @@ events:
   Points Brad:
     actions:
     - variable_math brad_points,+,1
+    - set_variable leathergym_bout_winner:spyder_leathergym_brad
     - get_party_monster spyder_leathergym_brad
     - set_monster_health iid_slot_0
     - set_monster_status iid_slot_0
@@ -126,6 +225,7 @@ events:
   Points Chad:
     actions:
     - variable_math chad_points,+,1
+    - set_variable leathergym_bout_winner:spyder_leathergym_chad
     - get_party_monster spyder_leathergym_chad
     - set_monster_health iid_slot_0
     - set_monster_status iid_slot_0

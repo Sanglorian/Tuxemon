@@ -68,6 +68,16 @@
     sprite_name: goth
     combat_sheet: adventurer
     slug: goth
+- slug: spyder_leathergym_punter
+  speech:
+    profile:
+      default: {}
+  combat: {}
+  audio: {}
+  template:
+    sprite_name: goth
+    combat_sheet: adventurer
+    slug: goth
 - slug: spyder_leather_eula
   speech:
     profile:

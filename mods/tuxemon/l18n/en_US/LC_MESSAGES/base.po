@@ -16269,6 +16269,9 @@ msgstr "Gigachad"
 msgid "spyder_leathergym_virgin"
 msgstr "Virgin"
 
+msgid "spyder_leathergym_punter"
+msgstr "Lucky"
+
 msgid "spyder_cottonartshop_phoenix"
 msgstr "Phoenix"
 
@@ -17892,6 +17895,35 @@ msgid "spyder_leathergym_virgin1"
 msgstr ""
 "I love knocking on the door, screaming and running away while someone is "
 "using the restroom!"
+
+msgid "spyder_leathergym_punter1"
+msgstr ""
+"It's the ultimate showdown! The gym's co-owners are facing off ... again. "
+"My money's on Chad, no wait, Brad. No, Chad. Tell you what, let's make it "
+"interesting - if you can guess who wins the next bout, I'll give you a "
+"prize."
+
+msgid "spyder_leathergym_punter_declined"
+msgstr "Part of being a good trainer is reading your opponent."
+
+msgid "spyder_leathergym_punter_pending"
+msgstr "I wonder what Brad and Chad are waiting for?"
+
+msgid "spyder_leathergym_punter_win"
+msgstr ""
+"Well, you called it. Here's a little guy I caught pilfering the gym "
+"equipment. He might have gotten away if he hadn't grabbed half a dozen "
+"dumbbells!"
+
+msgid "spyder_leathergym_punter_lose"
+msgstr ""
+"Yeah, this bout was a real nail-biter. There's bound to be another soon, I "
+"wonder if you can do any better."
+
+msgid "spyder_leathergym_punter_done"
+msgstr ""
+"Won't be long until Chad and Brad square off again. This is how they work "
+"out all their management disputes."
 
 msgid "spyder_leathershaft2_dude"
 msgstr ""

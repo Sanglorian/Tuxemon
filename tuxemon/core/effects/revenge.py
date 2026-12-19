@@ -64,6 +64,9 @@ class RevengeEffect(CoreEffect):
             )
             action.user.current_hp = max(0, action.user.current_hp - damage)
             host.current_hp = min(host.hp, host.current_hp + damage)
+            # Revenge only counters once.
+            host.status.clear_status(session)
+            session.client.event_bus.publish("status_applied")
             return StatusEffectResult(name=status.name, success=True)
 
         return StatusEffectResult(name=status.name, success=False)

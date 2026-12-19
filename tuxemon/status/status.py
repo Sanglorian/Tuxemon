@@ -74,6 +74,8 @@ class Status:
 
         self.modifiers = ModifiersHandler(db_data.modifiers)
         self._effect_applied: set[str] = set()
+        # damage taken while holding the retaliate status
+        self.stored_damage: int = 0
         self._linked_monster: Monster | None = None
         self.phase: EffectPhase = EffectPhase.DEFAULT
 

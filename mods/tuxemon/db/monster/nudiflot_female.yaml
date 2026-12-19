@@ -34,9 +34,9 @@ history:
   evolves_from:
   - nudiflot_female
   evolves_into: []
-terrains: []
-tags:
+terrains:
 - freshwater
+tags:
 - mental
 - toxic
 shape: polliwog

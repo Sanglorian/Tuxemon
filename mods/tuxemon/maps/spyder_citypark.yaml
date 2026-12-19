@@ -659,12 +659,15 @@ events:
     type: event
     conditions:
     - not char_exists spyder_citypark_nurse
+    - not variable_set citypark_nurse_used:yes
     actions:
     - create_npc spyder_citypark_nurse,8,31
   Talk Nurse:
     x: 8
     y: 30
     type: event
+    conditions:
+    - not variable_set citypark_nurse_used:yes
     actions:
     - translated_dialog spyder_generic_nurse
     - char_stop player
@@ -675,6 +678,17 @@ events:
     - set_monster_health
     - set_monster_status
     - translated_dialog spyder_output_nurse1
+    - set_variable citypark_nurse_used:yes
+    behav:
+    - talk spyder_citypark_nurse
+  Talk Nurse - Out of Supplies:
+    x: 8
+    y: 30
+    type: event
+    conditions:
+    - is variable_set citypark_nurse_used:yes
+    actions:
+    - translated_dialog spyder_citypark_nurse_empty
     behav:
     - talk spyder_citypark_nurse
   Post Talk Bobette:

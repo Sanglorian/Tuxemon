@@ -12607,6 +12607,9 @@ msgstr ""
 "You should be good as new now! Just take it easy for a bit and you'll be "
 "back to your old self in no time."
 
+msgid "spyder_citypark_nurse_empty"
+msgstr "Sorry, I'm all out of supplies."
+
 msgid "spyder_output_nurse2"
 msgstr ""
 "All better! I'm glad I could help. You were looking a bit rough there for a "

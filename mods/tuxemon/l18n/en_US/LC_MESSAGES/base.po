@@ -16756,8 +16756,8 @@ msgstr ""
 msgid "spyder_opal_plaque"
 msgstr ""
 "Opals show flashes of colored light. \n"
-" They form in fissues and dips in rock when water evaporates leaving behind silica. \n"
-" Tuxemon that eat opals benefit from its magical warding are better able to escape magical distant attacks like blasts, sprays and rays."
+" They form in fissures and dips in rock when water evaporates, leaving behind silica. \n"
+" Tuxemon that eat opals benefit from their magical warding, and are better able to escape distant magical attacks like blasts, sprays and rays."
 
 msgid "spyder_emerald_plaque"
 msgstr ""
@@ -17848,7 +17848,7 @@ msgstr ""
 
 msgid "spyder_leathershaft2_dude"
 msgstr ""
-"Shaft is is one of the largest mining companies in the region,\n"
+"Shaft is one of the largest mining companies in the region,\n"
 "especially those that contribute to the communities."
 
 msgid "spyder_leathershaft2_achievement"
@@ -17862,7 +17862,7 @@ msgstr "Shaft promotional video on TuxTube."
 
 msgid "spyder_leathershaft2_papers"
 msgstr ""
-"This leaflet from the Shaft aims to gain the trust of the Fondent's people."
+"This leaflet from Shaft aims to gain the trust of the Fondent's people."
 
 msgid "spyder_leathershaft2_skeptic"
 msgstr ""

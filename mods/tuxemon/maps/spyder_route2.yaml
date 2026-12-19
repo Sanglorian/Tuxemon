@@ -691,3 +691,83 @@ events:
     - not tracker player,route2
     actions:
     - add_tracker player,route2
+  Create Item Tuxeball:
+    type: event
+    conditions:
+    - not char_exists spyder_route2_box1
+    - not variable_set route2_item_tuxeball:yes
+    actions:
+    - create_npc spyder_route2_box1,2,2
+  Item Tuxeball:
+    type: event
+    actions:
+    - translated_dialog tuxeball,,center,center,center
+    - add_item tuxeball
+    - remove_npc spyder_route2_box1
+    - set_variable route2_item_tuxeball:yes
+    behav:
+    - talk spyder_route2_box1
+  Create Item Potion:
+    type: event
+    conditions:
+    - not char_exists spyder_route2_box2
+    - not variable_set route2_item_potion:yes
+    actions:
+    - create_npc spyder_route2_box2,37,3
+  Item Potion:
+    type: event
+    actions:
+    - translated_dialog potion,,center,center,center
+    - add_item potion
+    - remove_npc spyder_route2_box2
+    - set_variable route2_item_potion:yes
+    behav:
+    - talk spyder_route2_box2
+  Create Item Tea:
+    type: event
+    conditions:
+    - not char_exists spyder_route2_box3
+    - not variable_set route2_item_tea:yes
+    actions:
+    - create_npc spyder_route2_box3,23,7
+  Item Tea:
+    type: event
+    actions:
+    - translated_dialog tea,,center,center,center
+    - add_item tea
+    - remove_npc spyder_route2_box3
+    - set_variable route2_item_tea:yes
+    behav:
+    - talk spyder_route2_box3
+  Create Item Tuxeball 2:
+    type: event
+    conditions:
+    - not char_exists spyder_route2_box4
+    - not variable_set route2_item_tuxeball2:yes
+    actions:
+    - create_npc spyder_route2_box4,26,12
+  Item Tuxeball 2:
+    type: event
+    actions:
+    - translated_dialog tuxeball,,center,center,center
+    - add_item tuxeball
+    - remove_npc spyder_route2_box4
+    - set_variable route2_item_tuxeball2:yes
+    behav:
+    - talk spyder_route2_box4
+  Create Item Cureall:
+    type: event
+    conditions:
+    - not char_exists spyder_route2_box5
+    - not variable_set route2_item_cureall:yes
+    actions:
+    - create_npc spyder_route2_box5,12,16
+  Item Cureall:
+    type: event
+    actions:
+    - translated_dialog cureall,,center,center,center
+    - add_item cureall
+    - remove_npc spyder_route2_box5
+    - set_variable route2_item_cureall:yes
+    behav:
+    - talk spyder_route2_box5

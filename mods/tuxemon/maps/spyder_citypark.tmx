@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.1" orientation="orthogonal" renderorder="right-down" compressionlevel="0" width="40" height="40" tilewidth="16" tileheight="16" infinite="0" nextlayerid="7" nextobjectid="298">
+<map version="1.10" tiledversion="1.12.1" orientation="orthogonal" renderorder="right-down" compressionlevel="0" width="40" height="40" tilewidth="16" tileheight="16" infinite="0" nextlayerid="7" nextobjectid="299">
  <properties>
   <property name="edges" value="clamped"/>
   <property name="map_type" value="route"/>
@@ -60,5 +60,6 @@
   <object id="287" type="collision" x="592" y="48" width="16" height="16"/>
   <object id="288" type="collision" x="576" y="48" width="16" height="16"/>
   <object id="290" type="collision" x="112" y="416" width="16" height="32"/>
+  <object id="298" type="collision" x="256" y="432" width="128" height="16"/>
  </objectgroup>
 </map>

@@ -1153,6 +1153,41 @@ msgid "tm_avalanche_description"
 msgstr ""
 "Technique Manual that teaches the Avalanche technique."
 
+msgid "tm_egg_smash"
+msgstr "TM: Egg Smash"
+
+msgid "tm_egg_smash_description"
+msgstr ""
+"Technique Manual that teaches the Egg Smash technique."
+
+msgid "tm_healing_herb"
+msgstr "TM: Healing Herb"
+
+msgid "tm_healing_herb_description"
+msgstr ""
+"Technique Manual that teaches the Healing Herb technique."
+
+msgid "tm_blood_bond"
+msgstr "TM: Blood Bond"
+
+msgid "tm_blood_bond_description"
+msgstr ""
+"Technique Manual that teaches the Blood Bond technique."
+
+msgid "tm_sleep_bomb"
+msgstr "TM: Sleep Bomb"
+
+msgid "tm_sleep_bomb_description"
+msgstr ""
+"Technique Manual that teaches the Sleep Bomb technique."
+
+msgid "tm_mudslide"
+msgstr "TM: Mudslide"
+
+msgid "tm_mudslide_description"
+msgstr ""
+"Technique Manual that teaches the Mudslide technique."
+
 msgid "tm_acid"
 msgstr "TM: Acid"
 
@@ -12700,6 +12735,15 @@ msgstr ""
 "I've seen a lot of changes over the years, but this one feels different.\n"
 " I've worked with some great people who've left because of the new direction the museum is taking.\n"
 " It's hard to see the place I love changing in ways that don't feel right to me."
+
+msgid "spyder_museum_oldman1"
+msgstr ""
+"Monsters learn new techniques naturally, but sometimes it's useful to give them a bit of extra training. \n"
+" A TM, or technique manual, can teach a new technique, but it has to be one that suits the monster. \n"
+" Tell me, which is your favorite monster?"
+
+msgid "spyder_museum_oldman2"
+msgstr "Remember, a technique manual only works if the technique suits the monster."
 
 msgid "spyder_museum_historian1"
 msgstr ""

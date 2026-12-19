@@ -2,6 +2,7 @@
 # Copyright (c) 2014-2026 William Edwards <shadowapex@gmail.com>, Benjamin Bean <superman2k5@gmail.com>
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from pygame_menu.locals import ALIGN_CENTER
@@ -31,6 +32,11 @@ if TYPE_CHECKING:
     from tuxemon.base_client import BaseClient
     from tuxemon.monster.monster import Monster
 
+# A monster and its level-up summary: (monster, start, end, diff).
+LevelUpSummary = tuple[
+    "Monster", int | None, int | None, dict[str, tuple[int, int, int]]
+]
+
 
 class LevelUpSummaryState(PygameMenuState):
     """
@@ -49,9 +55,13 @@ class LevelUpSummaryState(PygameMenuState):
         diff: dict[str, tuple[int, int, int]],
         *,
         use_relative_position: bool = False,
+        queued: Sequence[LevelUpSummary] = (),
         **kwargs: Any,
     ) -> None:
         self.monster = monster
+        self.use_relative_position = use_relative_position
+        # Summaries for other monsters, shown one at a time after this one.
+        self.queued = list(queued)
         self.start_level = start_level
         self.end_level = end_level
         self.diff = diff
@@ -153,3 +163,33 @@ class LevelUpSummaryState(PygameMenuState):
 
     def _confirm(self) -> None:
         self.client.pop_state()
+        if self.queued:
+            show_level_up_summaries(
+                self.client,
+                self.queued,
+                use_relative_position=self.use_relative_position,
+            )
+
+
+def show_level_up_summaries(
+    client: BaseClient,
+    summaries: Sequence[LevelUpSummary],
+    *,
+    use_relative_position: bool = False,
+) -> None:
+    """
+    Show level-up summaries one after another: the next opens once the
+    previous is closed.
+    """
+    if not summaries:
+        return
+    (monster, start, end, diff), *rest = summaries
+    client.push_state(
+        "LevelUpSummaryState",
+        monster=monster,
+        start_level=start,
+        end_level=end,
+        diff=diff,
+        use_relative_position=use_relative_position,
+        queued=rest,
+    )

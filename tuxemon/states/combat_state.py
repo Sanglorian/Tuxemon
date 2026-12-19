@@ -69,6 +69,7 @@ from tuxemon.platform.const import buttons
 from tuxemon.platform.const.sizes import PARTY_LIMIT
 from tuxemon.state.state import State
 from tuxemon.states.combat_animations import CombatAnimations
+from tuxemon.states.level_up import show_level_up_summaries
 from tuxemon.states.monster_menu import MonsterMenuState
 from tuxemon.status.status import Status
 from tuxemon.technique.technique import Technique
@@ -909,23 +910,23 @@ class CombatState(CombatAnimations):
             for data in rewards.winners:
                 self.update_hud_and_level_up(data.winner)
 
-            # Level-up summaries for ALL monsters that leveled up
+            # Level-up summaries for ALL monsters that leveled up, shown
+            # one at a time: each opens once the previous is closed.
+            summaries = []
             for data in rewards.winners:
                 result = data.winner.consume_levelup_summary()
                 if result:
-                    start, end, diff = result
-                    self.task(
-                        partial(
-                            self.client.push_state,
-                            "LevelUpSummaryState",
-                            monster=data.winner,
-                            start_level=start,
-                            end_level=end,
-                            diff=diff,
-                            use_relative_position=True,
-                        ),
-                        interval=4.5,
-                    )
+                    summaries.append((data.winner, *result))
+            if summaries:
+                self.task(
+                    partial(
+                        show_level_up_summaries,
+                        self.client,
+                        summaries,
+                        use_relative_position=True,
+                    ),
+                    interval=4.5,
+                )
 
     def announce_new_techniques(
         self, winner: Monster, techniques: list[str]

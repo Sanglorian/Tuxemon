@@ -18,6 +18,7 @@ from pygame.rect import Rect
 from pygame.surface import Surface
 
 from tuxemon.graphics import ColorLike, scale_surface
+from tuxemon.platform.const.graphics import FONT_SHADOW_COLOR
 from tuxemon.ui.text import TextArea
 
 if TYPE_CHECKING:
@@ -25,6 +26,10 @@ if TYPE_CHECKING:
 
 # A capital letter, used to find where a font's capitals start.
 CAP_REFERENCE = "H"
+# Where copies of the text are drawn, in nominal px, to make its drop
+# shadow: down, down and right, and right, as for the dialogue box. The
+# shadow stays on the pixel grid and has no gaps along diagonal strokes.
+SHADOW_OFFSETS = ((0, 1), (1, 1), (1, 0))
 
 
 def ink_width(font: Font, text: str) -> int:
@@ -136,6 +141,9 @@ class PixelTextArea(TextArea):
     capitals ``origin`` px from the area's top left. The area shows up to
     ``max_lines`` lines: longer text is split into pages with paginate, and
     the alert manager shows them one at a time.
+
+    The text has the dialogue box's drop shadow (see SHADOW_OFFSETS), in
+    ``font_shadow``.
     """
 
     def __init__(
@@ -148,9 +156,14 @@ class PixelTextArea(TextArea):
         line_pitch: int,
         max_width: int,
         max_lines: int,
+        font_shadow: ColorLike = FONT_SHADOW_COLOR,
     ) -> None:
         super().__init__(
-            font=font, font_color=font_color, rect=rect, scaling=scaling
+            font=font,
+            font_color=font_color,
+            rect=rect,
+            scaling=scaling,
+            font_shadow=font_shadow,
         )
         self.scale = scaling.scale_int(1)
         self.origin = origin
@@ -221,13 +234,11 @@ class PixelTextArea(TextArea):
             # Place each line by its whole text's glyph edge, so the line
             # doesn't shift sideways as it is typed.
             full = self.font.render(self._lines[row], False, (0, 0, 0))
-            image = self.font.render(text, False, self.font_color)
-            nominal.blit(
-                image,
-                (
-                    left - full.get_bounding_rect().left,
-                    top + row * self.line_pitch - rows_above_caps,
-                ),
-            )
+            x = left - full.get_bounding_rect().left
+            y = top + row * self.line_pitch - rows_above_caps
+            shadow = self.font.render(text, False, self.font_shadow)
+            for dx, dy in SHADOW_OFFSETS:
+                nominal.blit(shadow, (x + dx, y + dy))
+            nominal.blit(self.font.render(text, False, self.font_color), (x, y))
 
         self.image = scale_surface(nominal, self.scale)

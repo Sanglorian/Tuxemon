@@ -135,6 +135,23 @@ def test_text_area_caps_on_first_row(font):
     assert ink_rows(area.image)[0] == 8
 
 
+def test_text_area_has_pixel_drop_shadow(font):
+    area = make_area(font)
+    area.text = "I"
+    type_all(area)
+    text = Surface(area.image.get_size(), SRCALPHA)
+    blit_text(text, font, "I", cap_top=8, left=8, color=BLACK)
+    ink = text.get_bounding_rect()
+    shadow = tuple(area.font_shadow)[:3]
+    # The text, then its shadow below, to the right and diagonally.
+    assert tuple(area.image.get_at(ink.topleft))[:3] == BLACK
+    assert tuple(area.image.get_at((ink.left, ink.bottom)))[:3] == shadow
+    assert tuple(area.image.get_at((ink.right, ink.top)))[:3] == shadow
+    assert tuple(area.image.get_at((ink.right, ink.bottom)))[:3] == shadow
+    # Nothing above or to the left of the text.
+    assert area.image.get_bounding_rect().topleft == ink.topleft
+
+
 def test_text_area_scales_exactly(font):
     one = make_area(font, scale=1)
     three = make_area(font, scale=3)

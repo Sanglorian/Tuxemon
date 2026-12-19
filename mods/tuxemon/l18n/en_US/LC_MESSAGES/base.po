@@ -12701,6 +12701,15 @@ msgstr ""
 " I've worked with some great people who've left because of the new direction the museum is taking.\n"
 " It's hard to see the place I love changing in ways that don't feel right to me."
 
+msgid "spyder_museum_oldman1"
+msgstr ""
+"Monsters learn new techniques naturally, but sometimes it's useful to give them a bit of extra training. \n"
+" A TM, or technique manual, can teach a new technique, but it has to be one that suits the monster. \n"
+" Tell me, which is your favorite monster?"
+
+msgid "spyder_museum_oldman2"
+msgstr "Remember, a technique manual only works if the technique suits the monster."
+
 msgid "spyder_museum_historian1"
 msgstr ""
 "I'm trying to research the history of our world, but it's like they're erasing it.\n"

@@ -36,6 +36,13 @@ events:
     conditions:
     - not char_exists spyder_leathermuseum_davie
     type: event
+  Create Old Man:
+    actions:
+    - create_npc spyder_leathermuseum_oldman,28,8
+    - char_face spyder_leathermuseum_oldman,left
+    conditions:
+    - not char_exists spyder_leathermuseum_oldman
+    type: event
   Create Postboy:
     actions:
     - create_npc spyder_leathermuseum_kasey,12,10
@@ -86,6 +93,51 @@ events:
     - is variable_set paymuseum:no
     - is variable_set notpaidmuseum:yes
     - is money_is player,greater_or_equal,100
+    type: event
+  Old Man TM - Rockitten:
+    actions:
+    - add_item tm_blade
+    - translated_dialog tm_blade,,center,center,center
+    - set_variable museum_oldman_tm:given
+    conditions:
+    - is variable_set museum_oldman_choice:rockitten
+    - not variable_set museum_oldman_tm:given
+    type: event
+  Old Man TM - Agnite:
+    actions:
+    - add_item tm_blade
+    - translated_dialog tm_blade,,center,center,center
+    - set_variable museum_oldman_tm:given
+    conditions:
+    - is variable_set museum_oldman_choice:agnite
+    - not variable_set museum_oldman_tm:given
+    type: event
+  Old Man TM - Tweesher:
+    actions:
+    - add_item tm_blade
+    - translated_dialog tm_blade,,center,center,center
+    - set_variable museum_oldman_tm:given
+    conditions:
+    - is variable_set museum_oldman_choice:tweesher
+    - not variable_set museum_oldman_tm:given
+    type: event
+  Old Man TM - Nut:
+    actions:
+    - add_item tm_blade
+    - translated_dialog tm_blade,,center,center,center
+    - set_variable museum_oldman_tm:given
+    conditions:
+    - is variable_set museum_oldman_choice:nut
+    - not variable_set museum_oldman_tm:given
+    type: event
+  Old Man TM - Lambert:
+    actions:
+    - add_item tm_blade
+    - translated_dialog tm_blade,,center,center,center
+    - set_variable museum_oldman_tm:given
+    conditions:
+    - is variable_set museum_oldman_choice:lambert
+    - not variable_set museum_oldman_tm:given
     type: event
   Pay:
     actions:
@@ -273,6 +325,23 @@ events:
     - translated_dialog spyder_museum_miner1
     behav:
     - talk spyder_leathermuseum_davie
+    type: event
+  Talk Old Man:
+    actions:
+    - translated_dialog spyder_museum_oldman1
+    - choice_monster rockitten:agnite:tweesher:nut:lambert,museum_oldman_choice
+    behav:
+    - talk spyder_leathermuseum_oldman
+    conditions:
+    - not variable_set museum_oldman_tm:given
+    type: event
+  Talk Old Man - After:
+    actions:
+    - translated_dialog spyder_museum_oldman2
+    behav:
+    - talk spyder_leathermuseum_oldman
+    conditions:
+    - is variable_set museum_oldman_tm:given
     type: event
   Talk PostBoy:
     actions:

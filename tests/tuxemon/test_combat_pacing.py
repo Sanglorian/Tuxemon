@@ -176,3 +176,27 @@ def test_prompt_sits_in_the_bottom_right_of_the_box():
     prompt = ContinuePrompt(font=Font(None, 16), scale=3)
     right, bottom = PROMPT_BOTTOMRIGHT
     assert prompt.rect.bottomright == (right * 3, bottom * 3)
+
+
+def test_dismissing_a_line_clears_the_box(manager):
+    from tuxemon.states.combat_state import CombatState
+
+    manager.wait_for_input = True
+    manager.add_text_animation(MagicMock(), 1.0)
+    manager.update_text_animation(0.01)
+    combat = MagicMock(text_anim=manager)
+    combat.text_area.text = "Rockitten fainted!"
+
+    assert CombatState.dismiss_line(combat) is True
+    assert combat.text_area.text == ""
+    assert manager.is_waiting_for_input() is False
+
+
+def test_dismissing_with_no_line_leaves_the_box(manager):
+    from tuxemon.states.combat_state import CombatState
+
+    combat = MagicMock(text_anim=manager)
+    combat.text_area.text = "What will Rockitten do?"
+
+    assert CombatState.dismiss_line(combat) is False
+    assert combat.text_area.text == "What will Rockitten do?"

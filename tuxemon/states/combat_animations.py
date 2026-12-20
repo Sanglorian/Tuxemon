@@ -249,7 +249,8 @@ class CombatAnimations(Menu[None], ABC):
             )
 
         self.task(convert_sprite, interval=delay)
-        self.task(capdev.kill, interval=fall_time + delay + fade_duration)
+        # Gone once faded: the battle waits on this, so no later.
+        self.task(capdev.kill, interval=delay + fade_duration)
 
         # Load monster sprite and set final position
         renderer = MonsterRenderer(monster, scale=self.factor)

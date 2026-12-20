@@ -164,9 +164,7 @@ class LocalPygameClient(BaseClient):
                         next_draw = now + draw_length
 
                 # Sleep until the next logic tick or draw is due.
-                wait = min(
-                    frame_length - accumulator, next_draw - clock()
-                )
+                wait = min(frame_length - accumulator, next_draw - clock())
                 if wait > 0:
                     sleep(wait)
 

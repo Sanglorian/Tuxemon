@@ -623,18 +623,26 @@ class TouchOverlayUI:
         """Draw the MENU/START button."""
         surf = pg.Surface((START_BUTTON_W, START_BUTTON_H), pg.SRCALPHA)
         pg.draw.rect(
-            surf, (40, 40, 40, 200), (0, 0, START_BUTTON_W, START_BUTTON_H),
+            surf,
+            (40, 40, 40, 200),
+            (0, 0, START_BUTTON_W, START_BUTTON_H),
             border_radius=12,
         )
         pg.draw.rect(
-            surf, (150, 150, 150, 220), (0, 0, START_BUTTON_W, START_BUTTON_H),
-            width=4, border_radius=12,
+            surf,
+            (150, 150, 150, 220),
+            (0, 0, START_BUTTON_W, START_BUTTON_H),
+            width=4,
+            border_radius=12,
         )
         if not pg.font.get_init():
             pg.font.init()
         font = pg.font.Font(None, START_BUTTON_FONT_SIZE)
         text = font.render("MENU", True, (230, 230, 230))
-        surf.blit(text, text.get_rect(center=(START_BUTTON_W // 2, START_BUTTON_H // 2)))
+        surf.blit(
+            text,
+            text.get_rect(center=(START_BUTTON_W // 2, START_BUTTON_H // 2)),
+        )
         return surf
 
     def _create_start_button(self) -> DPadButtonInfo:
@@ -676,7 +684,6 @@ class TouchOverlayUI:
             self.transparency,
         )
 
-
     def _draw_beside(self) -> None:
         """
         Paint the margins around the game.
@@ -702,7 +709,9 @@ class TouchOverlayUI:
         window.fill(black, Rect(0, 0, vp.left, window_rect.height))
         window.fill(
             black,
-            Rect(vp.right, 0, window_rect.width - vp.right, window_rect.height),
+            Rect(
+                vp.right, 0, window_rect.width - vp.right, window_rect.height
+            ),
         )
         window.fill(
             black,

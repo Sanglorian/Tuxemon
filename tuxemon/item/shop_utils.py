@@ -17,9 +17,7 @@ def get_item_label(item: Item, qty: int, seller_mode: bool) -> str:
     is_infinite = item.quantity == INFINITE_ITEMS
 
     if seller_mode:
-        return (
-            item.name if is_infinite else f"{item.name} x {item.quantity}"
-        )
+        return item.name if is_infinite else f"{item.name} x {item.quantity}"
 
     if is_infinite:
         return item.name

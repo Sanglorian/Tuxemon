@@ -71,9 +71,7 @@ class ShopMonsterMenuState(ShopMenuState[Monster]):
                 label, _, cost = generate_label(
                     monster, self.economy, qty=None, seller_mode=True
                 )
-                self._add_menu_item(
-                    monster, label, {"cost": cost}, price=cost
-                )
+                self._add_menu_item(monster, label, {"cost": cost}, price=cost)
 
     def _get_selection_menu_params(
         self, menu_item: MenuItem[Monster]

@@ -73,7 +73,9 @@ class ElementalShieldBackEffect(CoreEffect):
             return StatusEffectResult(
                 name=status.name,
                 success=True,
-                extras=[T.format("combat_state_elemental_shield_hurt", params)],
+                extras=[
+                    T.format("combat_state_elemental_shield_hurt", params)
+                ],
             )
 
         return StatusEffectResult(name=status.name, success=False)

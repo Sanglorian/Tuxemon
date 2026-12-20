@@ -239,6 +239,8 @@ class PixelTextArea(TextArea):
             shadow = self.font.render(text, False, self.font_shadow)
             for dx, dy in SHADOW_OFFSETS:
                 nominal.blit(shadow, (x + dx, y + dy))
-            nominal.blit(self.font.render(text, False, self.font_color), (x, y))
+            nominal.blit(
+                self.font.render(text, False, self.font_color), (x, y)
+            )
 
         self.image = scale_surface(nominal, self.scale)

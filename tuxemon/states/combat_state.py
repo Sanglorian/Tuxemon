@@ -71,8 +71,8 @@ from tuxemon.states.level_up import show_level_up_summaries
 from tuxemon.states.monster_menu import MonsterMenuState
 from tuxemon.status.status import Status
 from tuxemon.technique.technique import Technique
-from tuxemon.ui.combat_bar import BAR_RECT, make_bar_text_area
 from tuxemon.tools import assert_never, show_nickname_prompt
+from tuxemon.ui.combat_bar import BAR_RECT, make_bar_text_area
 from tuxemon.ui.combat_notifier import CombatNotifier, TextAnimationManager
 from tuxemon.ui.graphic_box import GraphicBox
 from tuxemon.ui.method_animation import MethodAnimationCache
@@ -508,9 +508,7 @@ class CombatState(CombatAnimations):
         lines: list[str] = []
         # Show combat swap message if not first turn
         if self.combat_session.turn > 1:
-            lines.append(
-                self.combat_session.get_message_swap(player, monster)
-            )
+            lines.append(self.combat_session.get_message_swap(player, monster))
         lines.extend(messages)
         if lines:
             message = "\n".join(lines)
@@ -888,7 +886,9 @@ class CombatState(CombatAnimations):
                 message = T.format(template, context)
         if result.extras:
             templates = [T.translate(extra) for extra in result.extras]
-            message = "\n".join([message, *templates] if message else templates)
+            message = "\n".join(
+                [message, *templates] if message else templates
+            )
         if not message:
             # Nothing to announce this round (e.g. a status whose text is
             # shown when it is gained), so stay silent rather than playing

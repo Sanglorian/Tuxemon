@@ -116,6 +116,7 @@ EVENT_HANDLERS: dict[str, str] = {
     "mirror_effect": "_on_mirror_effect",
     "status_applied": "_on_status_applied",
     "update_party_hud": "_on_update_party_hud",
+    "update_monster_hp": "_on_update_monster_hp",
     "clean_combat": "_on_clean_combat",
     "monster_needed": "_on_monster_needed",
     "update_sprite_position": "_on_update_sprite_position",
@@ -1368,6 +1369,9 @@ class CombatState(CombatAnimations):
 
     def _on_update_party_hud(self) -> None:
         self.animate_update_party_hud()
+
+    def _on_update_monster_hp(self, monster: Monster) -> None:
+        self.animate_hp(monster)
 
     def _on_combat_dialog(
         self,

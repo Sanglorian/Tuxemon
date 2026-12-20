@@ -32,6 +32,61 @@ CAP_REFERENCE = "H"
 SHADOW_OFFSETS = ((0, 1), (1, 1), (1, 0))
 
 
+class LetterSpacedFont(Font):
+    """A Font that puts ``letter_spacing`` extra px between letters.
+
+    Arbata leaves 1 px between letters, which the drop shadow fills, so a
+    letter's shadow touches the next letter. One more px keeps them apart.
+
+    Spaces get no extra px, and neither does a letter before a space: text
+    is typed one character at a time, so a space takes back the px the
+    letter before it added. ``size`` and ``render`` lay text out one
+    character at a time, so a line being typed matches the whole line,
+    and wrapping (which measures with ``size``) allows for the spacing.
+    """
+
+    def __init__(
+        self, filename: str, size: int, letter_spacing: int = 0
+    ) -> None:
+        super().__init__(filename, size)
+        self.letter_spacing = letter_spacing
+
+    def _advance(self, char: str) -> int:
+        width = super().size(char)[0]
+        if char == " ":
+            return max(0, width - self.letter_spacing)
+        return width + self.letter_spacing
+
+    def size(self, text: str) -> tuple[int, int]:  # type: ignore[override]
+        if not self.letter_spacing:
+            return super().size(text)
+        width = sum(self._advance(char) for char in text)
+        return width, self.get_height()
+
+    def render(  # type: ignore[override]
+        self,
+        text: str,
+        antialias: bool,
+        color: ColorLike,
+        bgcolor: ColorLike | None = None,
+        wraplength: int = 0,
+    ) -> Surface:
+        if not self.letter_spacing or wraplength:
+            return super().render(text, antialias, color, bgcolor, wraplength)
+        surface = Surface(
+            (max(1, self.size(text)[0]), self.get_height()), SRCALPHA
+        )
+        if bgcolor is not None:
+            surface.fill(bgcolor)
+        x = 0
+        for char in text:
+            surface.blit(
+                super().render(char, antialias, color, bgcolor), (x, 0)
+            )
+            x += self._advance(char)
+        return surface
+
+
 def ink_width(font: Font, text: str) -> int:
     """Width of the glyphs (not the font's spacing) of ``text``."""
     return font.render(text, False, (0, 0, 0)).get_bounding_rect().width

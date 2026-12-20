@@ -320,7 +320,7 @@ events:
     - start_battle player,spyder_routea_lexi
     - char_talk spyder_routea_lexi,post_battle_lose
   Create Lotu:
-    x: 14
+    x: 13
     y: 31
     type: event
     conditions:

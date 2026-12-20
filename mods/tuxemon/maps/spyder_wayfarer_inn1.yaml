@@ -1,0 +1,537 @@
+events:
+  Go upstairs:
+    x: 4
+    y: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,right
+    actions:
+    - transition_teleport player,spyder_wayfarer_inn2.tmx,5,2,0.3
+    - char_face player,right
+    - set_teleport_faint player,spyder_wayfarer_inn1.tmx,11,9
+  Go to the other upstairs:
+    x: 10
+    y: 3
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,left
+    actions:
+    - transition_teleport player,spyder_wayfarer_inn2.tmx,9,3,0.3
+    - char_face player,left
+    - set_teleport_faint player,spyder_wayfarer_inn1.tmx,11,9
+  Teleport to Route 3 A:
+    x: 10
+    y: 10
+    width: 3
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,down
+    actions:
+    - transition_teleport player,spyder_route3.tmx,4,5,0.3
+    - char_face player,down
+  Teleport to Route 3 B:
+    x: 11
+    y: 1
+    width: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,up
+    actions:
+    - transition_teleport player,spyder_route3.tmx,2,3,0.3
+    - char_face player,left
+  Play Music:
+    x: 0
+    y: 0
+    type: event
+    conditions:
+    - not music_playing music_cathedral_theme
+    actions:
+    - play_music music_cathedral_theme
+  Make Shopkeeper:
+    x: 11
+    y: 6
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer1_norm
+    actions:
+    - create_npc spyder_wayfarer1_norm,11,6
+  Heal Tuxemon:
+    x: 12
+    y: 6
+    type: event
+    conditions:
+    - is variable_set chooses:yes
+    actions:
+    - set_monster_health
+    - set_monster_status
+    - translated_dialog okaythen
+    - lock_controls
+    - char_face spyder_wayfarer1_norm,up
+    - wait 1
+    - play_sound coinecho
+    - char_face spyder_wayfarer1_norm,down
+    - unlock_controls
+    - translated_dialog okaythen2
+    - set_variable chooses:none
+    - set_teleport_faint player,spyder_wayfarer_inn1.tmx,11,9
+  Talk Shopkeeper:
+    x: 11
+    y: 7
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    - not variable_set chooses:yes
+    actions:
+    - translated_dialog spyder_wayfarer_shopkeeper
+    - translated_dialog_choice yes:no,chooses
+  Create Nurse:
+    x: 8
+    y: 9
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer1_addy
+    actions:
+    - create_npc spyder_wayfarer1_addy,8,9
+  Talk Nurse:
+    x: 8
+    y: 8
+    type: event
+    actions:
+    - translated_dialog spyder_wayfarer_nurse
+    behav:
+    - talk spyder_wayfarer1_addy
+  Create Maniac:
+    x: 8
+    y: 3
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer1_wes
+    actions:
+    - create_npc spyder_wayfarer1_wes,8,3
+  Talk Maniac - Botbot:
+    x: 7
+    y: 7
+    type: event
+    conditions:
+    - not variable_set quebotbot:yes
+    actions:
+    - translated_dialog spyder_wayfarer1_maniac
+    - translated_dialog_choice yes:no,wayfarer1_botbot
+    - set_variable quebotbot:yes
+    behav:
+    - talk spyder_wayfarer1_wes
+  Talk Maniac - Got Botbot:
+    x: 7
+    y: 8
+    type: event
+    conditions:
+    - is variable_set wayfarer1_botbot:yes
+    - is variable_set quebotbot:yes
+    - not variable_set gotbotbot:yes
+    - not check_char_parameter player,name,ApexPlayer
+    actions:
+    - translated_dialog spyder_wayfarer1_maniac1
+    - add_monster botbot,10
+    - open_journal botbot
+    - set_variable gotbotbot:yes
+    - set_monster_plague add_monster,spyderbite,infected
+    - set_monster_attribute add_monster,acquisition,gifted
+  Talk Maniac - Got Botbot - Cheat:
+    x: 7
+    y: 4
+    type: event
+    conditions:
+    - is variable_set wayfarer1_botbot:yes
+    - is variable_set quebotbot:yes
+    - not variable_set gotbotbot:yes
+    - is check_char_parameter player,name,ApexPlayer
+    actions:
+    - translated_dialog spyder_wayfarer1_maniac1
+    - add_monster botbot,10
+    - set_variable gotbotbot:yes
+    - translated_dialog botbot,,center,center,center
+    - open_journal botbot
+    - set_monster_attribute add_monster,acquisition,gifted
+  Talk Maniac - Followup Yes:
+    x: 7
+    y: 5
+    type: event
+    conditions:
+    - is variable_set wayfarer1_botbot:yes
+    actions:
+    - translated_dialog spyder_wayfarer1_maniac2
+    behav:
+    - talk spyder_wayfarer1_wes
+  Talk Maniac - Followup no:
+    x: 7
+    y: 6
+    type: event
+    conditions:
+    - is variable_set wayfarer1_botbot:no
+    actions:
+    - translated_dialog spyder_wayfarer1_maniac2
+    behav:
+    - talk spyder_wayfarer1_wes
+  Create Morton:
+    x: 5
+    y: 6
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer1_morton
+    actions:
+    - create_npc spyder_wayfarer1_morton,4,6
+  Talk Morton:
+    x: 4
+    y: 6
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_wayfarer1_morton
+    actions:
+    - char_talk spyder_wayfarer1_morton,pre_battle
+    - add_monster mrmoswitch,14,spyder_wayfarer1_morton,5,10
+    - char_plague spyderbite,infected,spyder_wayfarer1_morton
+    - start_battle player,spyder_wayfarer1_morton
+    - char_talk spyder_wayfarer1_morton,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_morton
+  Create Jessie:
+    x: 5
+    y: 15
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer1_jessie
+    actions:
+    - create_npc spyder_wayfarer1_jessie,5,15
+    - char_face spyder_wayfarer1_jessie,up
+  Talk Jessie:
+    x: 4
+    y: 15
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_wayfarer1_jessie
+    actions:
+    - char_talk spyder_wayfarer1_jessie,pre_battle
+    - add_monster lapinou,12,spyder_wayfarer1_jessie,5,10
+    - add_monster cairfrey,12,spyder_wayfarer1_jessie,5,10
+    - char_plague spyderbite,infected,spyder_wayfarer1_jessie
+    - start_battle player,spyder_wayfarer1_jessie
+    - char_talk spyder_wayfarer1_jessie,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_jessie
+  Create Nightshade:
+    x: 4
+    y: 13
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer1_nightshade
+    actions:
+    - create_npc spyder_wayfarer1_nightshade,4,13
+  Talk Nightshade:
+    x: 3
+    y: 13
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_wayfarer1_nightshade
+    actions:
+    - char_talk spyder_wayfarer1_nightshade,pre_battle
+    - add_monster lapinou,12,spyder_wayfarer1_nightshade,5,10
+    - add_monster elofly,12,spyder_wayfarer1_nightshade,5,10
+    - char_plague spyderbite,infected,spyder_wayfarer1_nightshade
+    - start_battle player,spyder_wayfarer1_nightshade
+    - char_talk spyder_wayfarer1_nightshade,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_nightshade
+  Create Victor:
+    x: 13
+    y: 2
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer1_victor
+    actions:
+    - create_npc spyder_wayfarer1_victor,13,2
+  Talk Victor A:
+    x: 13
+    y: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_wayfarer1_victor
+    actions:
+    - char_talk spyder_wayfarer1_victor,pre_battle
+    - add_monster squabbit,14,spyder_wayfarer1_victor,5,10
+    - start_battle player,spyder_wayfarer1_victor
+    - char_talk spyder_wayfarer1_victor,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_victor
+  Create Morningstar:
+    x: 2
+    y: 2
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer1_morningstar
+    actions:
+    - create_npc spyder_wayfarer1_morningstar,2,2
+  Talk Morningstar A:
+    x: 1
+    y: 2
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_wayfarer1_morningstar
+    actions:
+    - char_talk spyder_wayfarer1_morningstar,pre_battle
+    - add_monster cairfrey,12,spyder_wayfarer1_morningstar,5,10
+    - add_monster cairfrey,12,spyder_wayfarer1_morningstar,5,10
+    - char_plague spyderbite,infected,spyder_wayfarer1_morningstar
+    - start_battle player,spyder_wayfarer1_morningstar
+    - char_talk spyder_wayfarer1_morningstar,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_morningstar
+  Talk Morningstar B:
+    x: 2
+    y: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_wayfarer1_morningstar
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_wayfarer1_morningstar
+    - char_face player,spyder_wayfarer1_morningstar
+    - char_talk spyder_wayfarer1_morningstar,pre_battle
+    - unlock_controls
+    - add_monster cairfrey,12,spyder_wayfarer1_morningstar,5,10
+    - add_monster cairfrey,12,spyder_wayfarer1_morningstar,5,10
+    - char_plague spyderbite,infected,spyder_wayfarer1_morningstar
+    - start_battle player,spyder_wayfarer1_morningstar
+    - char_talk spyder_wayfarer1_morningstar,post_battle_lose
+  Talk Victor B:
+    x: 11
+    y: 2
+    width: 2
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_wayfarer1_victor
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_wayfarer1_victor
+    - char_face player,spyder_wayfarer1_victor
+    - char_talk spyder_wayfarer1_victor,pre_battle
+    - unlock_controls
+    - add_monster squabbit,14,spyder_wayfarer1_victor,5,10
+    - char_plague spyderbite,infected,spyder_wayfarer1_victor
+    - start_battle player,spyder_wayfarer1_victor
+    - char_talk spyder_wayfarer1_victor,post_battle_lose
+  Environment:
+    x: 1
+    y: 0
+    type: event
+    conditions:
+    - not environment_is interior
+    actions:
+    - set_environment interior
+  Create Ratcher:
+    x: 6
+    y: 7
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer1_ratcher
+    actions:
+    - create_npc spyder_wayfarer1_ratcher,6,7
+    - char_face spyder_wayfarer1_ratcher,left
+  Talk Ratcher:
+    x: 5
+    y: 7
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_wayfarer1_ratcher
+    actions:
+    - char_talk spyder_wayfarer1_ratcher,pre_battle
+    - add_monster lapinou,14,spyder_wayfarer1_ratcher,5,10
+    - char_plague spyderbite,infected,spyder_wayfarer1_ratcher
+    - start_battle player,spyder_wayfarer1_ratcher
+    - char_talk spyder_wayfarer1_ratcher,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_ratcher
+  Create Bismuth:
+    x: 1
+    y: 15
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer1_bismuth
+    actions:
+    - create_npc spyder_wayfarer1_bismuth,1,15
+    - char_face spyder_wayfarer1_bismuth,up
+  Talk Bismuth:
+    x: 1
+    y: 14
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_wayfarer1_bismuth
+    actions:
+    - char_talk spyder_wayfarer1_bismuth,pre_battle
+    - add_monster hydrone,14,spyder_wayfarer1_bismuth,5,10
+    - char_plague spyderbite,infected,spyder_wayfarer1_bismuth
+    - start_battle player,spyder_wayfarer1_bismuth
+    - char_talk spyder_wayfarer1_bismuth,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_bismuth
+  Post Talk Jessie:
+    x: 7
+    y: 14
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_wayfarer1_jessie
+    actions:
+    - char_talk spyder_wayfarer1_jessie,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_jessie
+  Post Talk Nightshade:
+    x: 7
+    y: 13
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_wayfarer1_nightshade
+    actions:
+    - char_talk spyder_wayfarer1_nightshade,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_nightshade
+  Post Talk Bismuth:
+    x: 7
+    y: 12
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_wayfarer1_bismuth
+    actions:
+    - char_talk spyder_wayfarer1_bismuth,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_bismuth
+  Post Talk Morton:
+    x: 2
+    y: 4
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_wayfarer1_morton
+    actions:
+    - char_talk spyder_wayfarer1_morton,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_morton
+  Post Talk Ratcher:
+    x: 3
+    y: 4
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_wayfarer1_ratcher
+    actions:
+    - char_talk spyder_wayfarer1_ratcher,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_ratcher
+  Post Talk Morningstar:
+    x: 4
+    y: 4
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_wayfarer1_morningstar
+    actions:
+    - char_talk spyder_wayfarer1_morningstar,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_morningstar
+  Post Talk Victor:
+    x: 13
+    y: 1
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_wayfarer1_victor
+    actions:
+    - char_talk spyder_wayfarer1_victor,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_victor
+  Guestbook:
+    x: 10
+    y: 6
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    actions:
+    - translated_dialog spyder_enforcershq_trigger
+    - translated_dialog_choice no:yes,enforcers_response
+  Trigger Flashback:
+    x: 10
+    y: 5
+    type: event
+    conditions:
+    - is variable_set enforcers_response:yes
+    actions:
+    - transition_teleport player,spyder_nimrod_room.tmx,8,6
+  Default Template:
+    x: 9
+    y: 5
+    type: event
+    conditions:
+    - is char_sprite player,invisible
+    - is variable_set enforcers_response:done
+    actions:
+    - set_layer
+    - set_template player,default
+  Search Cureall:
+    x: 7
+    y: 2
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    - not variable_set wayfarer1_item_cureall:yes
+    actions:
+    - translated_dialog spyder_rummage_found
+    - add_item cureall
+    - translated_dialog cureall,,center,center,center
+    - set_variable wayfarer1_item_cureall:yes
+  Search Cureall - Empty:
+    x: 7
+    y: 2
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    - is variable_set wayfarer1_item_cureall:yes
+    actions:
+    - translated_dialog spyder_rummage_nothing
+  Search Salty Tuxeball:
+    x: 8
+    y: 6
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    - not variable_set wayfarer1_item_tuxeball_salty:yes
+    actions:
+    - translated_dialog spyder_rummage_found
+    - add_item tuxeball_salty
+    - translated_dialog tuxeball_salty,,center,center,center
+    - set_variable wayfarer1_item_tuxeball_salty:yes
+  Search Salty Tuxeball - Empty:
+    x: 8
+    y: 6
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    - is variable_set wayfarer1_item_tuxeball_salty:yes
+    actions:
+    - translated_dialog spyder_rummage_nothing
+  Search Nothing:
+    x: 2
+    y: 15
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    actions:
+    - translated_dialog spyder_rummage_nothing

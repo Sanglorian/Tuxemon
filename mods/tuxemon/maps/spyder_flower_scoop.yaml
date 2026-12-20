@@ -15,6 +15,27 @@ events:
     conditions:
     - not char_exists spyder_wayfarer1_norm
     type: event
+  Create Floor Assistant:
+    actions:
+    - create_npc spyder_flowerscoop_assistant,8,9
+    - char_face spyder_flowerscoop_assistant,down
+    conditions:
+    - not char_exists spyder_flowerscoop_assistant
+    type: event
+  Floor Assistant Returns:
+    actions:
+    - pathfind spyder_flowerscoop_assistant,8,9
+    - char_face spyder_flowerscoop_assistant,down
+    - set_variable ocaptain:declined
+    conditions:
+    - is variable_set ocaptain:no
+    type: event
+  Talk Floor Assistant:
+    actions:
+    - translated_dialog spyder_flowerscoop_assistant1
+    behav:
+    - talk spyder_flowerscoop_assistant
+    type: event
   Create Mantle Seller:
     actions:
     - create_npc spyder_flowerscoop_orla,12,4
@@ -69,8 +90,8 @@ events:
     - set_layer
     - unlock_controls
     - camera_position
-    - pathfind spyder_shopassistant,1,6
-    - char_face spyder_shopassistant,right
+    - pathfind spyder_flowerscoop_assistant,8,9
+    - char_face spyder_flowerscoop_assistant,down
     conditions:
     - is variable_set ocaptain:yes
     type: event
@@ -118,7 +139,7 @@ events:
     y: 4
   Tech Buy Items:
     actions:
-    - open_shop spyder_wayfarer1_norm,both_item
+    - open_shop spyder_wayfarer1_norm,buy_item
     - clear_variable techchoice
     conditions:
     - is variable_set techchoice:menu_item
@@ -151,8 +172,10 @@ events:
   Trigger Flashback:
     actions:
     - lock_controls
-    - pathfind spyder_shopassistant,3,8
-    - char_face spyder_shopassistant,right
+    - char_stop player
+    - pathfind_to_char player,spyder_flowerscoop_assistant
+    - char_face spyder_flowerscoop_assistant,player
+    - char_face player,spyder_flowerscoop_assistant
     - translated_dialog spyder_drinking_trigger
     - translated_dialog_choice no:yes,ocaptain
     - unlock_controls

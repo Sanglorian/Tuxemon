@@ -139,6 +139,7 @@ events:
     - add_monster vivipere,5
     - set_monster_attribute add_monster,acquisition,gifted
     - translated_dialog vivipere,,center,center,center
+    - open_journal vivipere
     - set_variable flower_talkedpetshop:yes
     behav:
     - talk spyder_flowerpetshop_denzel

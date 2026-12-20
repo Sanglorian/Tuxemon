@@ -1,0 +1,220 @@
+events:
+  Go downstairs:
+    x: 4
+    y: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,left
+    actions:
+    - transition_teleport player,spyder_wayfarer_inn1.tmx,3,2,0.3
+    - char_face player,left
+  Go to the other downstairs:
+    x: 10
+    y: 3
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,right
+    actions:
+    - transition_teleport player,spyder_wayfarer_inn1.tmx,11,3,0.3
+    - char_face player,right
+  Play Music:
+    x: 0
+    y: 0
+    type: event
+    conditions:
+    - not music_playing music_cathedral_theme
+    actions:
+    - play_music music_cathedral_theme
+  Create Granny:
+    x: 5
+    y: 14
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer2_gae
+    actions:
+    - create_npc spyder_wayfarer2_gae,4,15
+    - char_face spyder_wayfarer2_gae,up
+  Talk Granny:
+    x: 4
+    y: 14
+    type: event
+    actions:
+    - translated_dialog spyder_wayfarer_granny
+    behav:
+    - talk spyder_wayfarer2_gae
+  Create Maniac:
+    x: 5
+    y: 6
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer2_kim
+    actions:
+    - create_npc spyder_wayfarer2_kim,5,6
+  Talk Maniac:
+    x: 5
+    y: 5
+    type: event
+    actions:
+    - translated_dialog spyder_wayfarer_maniac
+    behav:
+    - talk spyder_wayfarer2_kim
+  Create Bravo:
+    x: 13
+    y: 2
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer1_bravo
+    actions:
+    - create_npc spyder_wayfarer1_bravo,13,2
+  Talk Bravo A:
+    x: 12
+    y: 2
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_wayfarer1_bravo
+    actions:
+    - char_talk spyder_wayfarer1_bravo,pre_battle
+    - add_monster elofly,12,spyder_wayfarer1_bravo,5,10
+    - add_monster flacono,12,spyder_wayfarer1_bravo,5,10
+    - char_plague spyderbite,infected,spyder_wayfarer1_bravo
+    - start_battle player,spyder_wayfarer1_bravo
+    - char_talk spyder_wayfarer1_bravo,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_bravo
+  Create James:
+    x: 9
+    y: 7
+    type: event
+    conditions:
+    - not char_exists spyder_wayfarer1_james
+    actions:
+    - create_npc spyder_wayfarer1_james,9,7
+  Talk James:
+    x: 8
+    y: 7
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_wayfarer1_james
+    actions:
+    - char_talk spyder_wayfarer1_james,pre_battle
+    - add_monster botbot,12,spyder_wayfarer1_james,5,10
+    - add_monster picc,12,spyder_wayfarer1_james,5,10
+    - add_monster b_ver_1,12,spyder_wayfarer1_james,5,10
+    - char_plague spyderbite,infected,spyder_wayfarer1_james
+    - start_battle player,spyder_wayfarer1_james
+    - char_talk spyder_wayfarer1_james,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_james
+  Watch TV:
+    x: 11
+    y: 6
+    width: 2
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    actions:
+    - translated_dialog spyder_wayfarerinn_tv1
+  Environment:
+    x: 1
+    y: 0
+    type: event
+    conditions:
+    - not environment_is interior
+    actions:
+    - set_environment interior
+  Talk Bravo B:
+    x: 13
+    y: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_wayfarer1_bravo
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_wayfarer1_bravo
+    - char_face player,spyder_wayfarer1_bravo
+    - char_talk spyder_wayfarer1_bravo,pre_battle
+    - unlock_controls
+    - add_monster elofly,12,spyder_wayfarer1_bravo,5,10
+    - add_monster flacono,12,spyder_wayfarer1_bravo,5,10
+    - start_battle player,spyder_wayfarer1_bravo
+    - char_talk spyder_wayfarer1_bravo,post_battle_lose
+  Post Talk James:
+    x: 8
+    y: 8
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_wayfarer1_james
+    actions:
+    - char_talk spyder_wayfarer1_james,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_james
+  Post Talk Bravo:
+    x: 12
+    y: 1
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_wayfarer1_bravo
+    actions:
+    - char_talk spyder_wayfarer1_bravo,post_battle_lose
+    behav:
+    - talk spyder_wayfarer1_bravo
+  Search Boost Armour:
+    x: 4
+    y: 3
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    - not variable_set wayfarer2_item_boost_armour:yes
+    actions:
+    - translated_dialog spyder_rummage_found
+    - add_item boost_armour
+    - translated_dialog boost_armour,,center,center,center
+    - set_variable wayfarer2_item_boost_armour:yes
+  Search Boost Armour - Empty:
+    x: 4
+    y: 3
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    - is variable_set wayfarer2_item_boost_armour:yes
+    actions:
+    - translated_dialog spyder_rummage_nothing
+  Search Raise Armour:
+    x: 11
+    y: 3
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    - not variable_set wayfarer2_item_raise_armour:yes
+    actions:
+    - translated_dialog spyder_rummage_found
+    - add_item raise_armour
+    - translated_dialog raise_armour,,center,center,center
+    - set_variable wayfarer2_item_raise_armour:yes
+  Search Raise Armour - Empty:
+    x: 11
+    y: 3
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    - is variable_set wayfarer2_item_raise_armour:yes
+    actions:
+    - translated_dialog spyder_rummage_nothing
+  Search Nothing:
+    x: 6
+    y: 15
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    actions:
+    - translated_dialog spyder_rummage_nothing

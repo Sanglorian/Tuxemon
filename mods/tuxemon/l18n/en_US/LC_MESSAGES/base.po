@@ -12714,6 +12714,12 @@ msgstr ""
 msgid "spyder_citypark_nurse_empty"
 msgstr "Sorry, I'm all out of supplies."
 
+msgid "spyder_rummage_nothing"
+msgstr "*rummages* *rummages* There's nothing here."
+
+msgid "spyder_rummage_found"
+msgstr "*rummages* *rummages* What's this?"
+
 msgid "spyder_output_nurse2"
 msgstr ""
 "All better! I'm glad I could help. You were looking a bit rough there for a "
@@ -13033,7 +13039,7 @@ msgstr "A little privacy, please! "
 
 msgid "spyder_wayfarer1_morton1"
 msgstr ""
-"I'm stuck in this room until my tuxemon got better, so there's nothing to do"
+"I'm stuck in this room until my tuxemon gets better, so there's nothing to do"
 " but battle!"
 
 msgid "spyder_wayfarer1_morton2"
@@ -13641,6 +13647,9 @@ msgstr "I'm sorry, only experienced trainers are allowed past this point."
 msgid "spyder_flower_monk2"
 msgstr "Welcome master."
 
+msgid "spyder_flowerscoop_assistant1"
+msgstr "I still can't believe what I saw in here last night."
+
 msgid "spyder_drinking_trigger"
 msgstr ""
 "Yesterday night, something incredible happened.\n"
@@ -13812,7 +13821,7 @@ msgid "spyder_route1_routesign"
 msgstr "Route 1. Take care!"
 
 msgid "spyder_flowerhouse1_tv"
-msgstr "Two mons are having a fight. \"I'm not your friend, Budaye\", one says."
+msgstr "Two mons are having a fight. \"Don't call me friend, Budaye\", one says."
 
 msgid "spyder_flowerhouse2_soldier"
 msgstr ""
@@ -16634,6 +16643,9 @@ msgstr "Titus"
 
 msgid "spyder_flowerscoop_orla"
 msgstr "Orla"
+
+msgid "spyder_flowerscoop_assistant"
+msgstr "Shop Assistant"
 
 msgid "spyder_cottonhouse2_davis"
 msgstr "Davis"

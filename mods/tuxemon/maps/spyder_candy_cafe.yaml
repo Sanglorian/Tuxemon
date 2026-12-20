@@ -59,6 +59,7 @@ events:
     - add_monster nudiflot_male,25
     - set_monster_attribute add_monster,acquisition,gifted
     - set_variable cafe_done:yes
+    - open_journal nudiflot_male
     - unlock_controls
     - pathfind spyder_candycafe_nora,8,10
     - remove_npc spyder_candycafe_nora

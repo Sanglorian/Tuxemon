@@ -835,6 +835,7 @@
     <property name="act6" value="set_monster_attribute add_monster,gender,male"/>
     <property name="act7" value="set_monster_attribute add_monster,acquisition,gifted"/>
     <property name="cond1" value="is variable_set ruff:yes"/>
+    <property name="act8" value="open_journal wolffsky"/>
    </properties>
   </object>
   <object id="276" name="Ruff No" type="event" x="336" y="544" width="16" height="16">

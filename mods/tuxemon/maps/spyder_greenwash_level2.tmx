@@ -295,6 +295,7 @@
     <property name="act6" value="set_monster_attribute add_monster,acquisition,created"/>
     <property name="cond1" value="is variable_set coproblight_choice:yes"/>
     <property name="cond2" value="not variable_set got_coproblight:yes"/>
+    <property name="act7" value="open_journal coproblight"/>
    </properties>
   </object>
   <object id="140" name="Talk Fossilisator PD+Rhincus" type="event" x="208" y="240" width="16" height="16">
@@ -324,6 +325,8 @@
     <property name="act10" value="set_variable got_pd_rhincus:yes"/>
     <property name="cond1" value="is variable_set pd_rhincus_choice:yes"/>
     <property name="cond2" value="not variable_set got_pd_rhincus:yes"/>
+    <property name="act11" value="open_journal coproblight"/>
+    <property name="act12" value="open_journal rhincus"/>
    </properties>
   </object>
   <object id="142" name="Talk Fossilisator PD+Shammer" type="event" x="224" y="240" width="16" height="16">
@@ -354,6 +357,8 @@
     <property name="act11" value="set_mission player"/>
     <property name="cond1" value="is variable_set pd_shammer_choice:yes"/>
     <property name="cond2" value="not variable_set got_pd_shammer:yes"/>
+    <property name="act12" value="open_journal coproblight"/>
+    <property name="act13" value="open_journal shammer"/>
    </properties>
   </object>
   <object id="144" name="Talk Fossilisator All Three" type="event" x="240" y="240" width="16" height="16">
@@ -388,6 +393,9 @@
     <property name="act15" value="set_mission player"/>
     <property name="cond1" value="is variable_set all_three_choice:yes"/>
     <property name="cond2" value="not variable_set got_all_three:yes"/>
+    <property name="act16" value="open_journal coproblight"/>
+    <property name="act17" value="open_journal rhincus"/>
+    <property name="act18" value="open_journal shammer"/>
    </properties>
   </object>
   <object id="118" name="Talk Got Rhincus" type="event" x="176" y="240" width="16" height="16">
@@ -400,6 +408,7 @@
     <property name="act6" value="set_monster_attribute add_monster,acquisition,created"/>
     <property name="cond1" value="is variable_set rhincus_choice:yes"/>
     <property name="cond2" value="not variable_set got_rhincus:yes"/>
+    <property name="act7" value="open_journal rhincus"/>
    </properties>
   </object>
   <object id="119" name="Talk Got Shammer" type="event" x="192" y="240" width="16" height="16">
@@ -413,6 +422,7 @@
     <property name="act7" value="set_monster_attribute add_monster,acquisition,created"/>
     <property name="cond1" value="is variable_set shammer_choice:yes"/>
     <property name="cond2" value="not variable_set got_shammer:yes"/>
+    <property name="act8" value="open_journal shammer"/>
    </properties>
   </object>
   <object id="120" name="Talk Fossilisator Both" type="event" x="128" y="256" width="16" height="16">
@@ -443,6 +453,8 @@
     <property name="act11" value="set_mission player"/>
     <property name="cond1" value="is variable_set both_fossils:yes"/>
     <property name="cond2" value="not variable_set got_both_fossils:yes"/>
+    <property name="act12" value="open_journal shammer"/>
+    <property name="act13" value="open_journal rhincus"/>
    </properties>
   </object>
   <object id="122" name="Post Talk Moreau" type="event" x="192" y="400" width="16" height="16">

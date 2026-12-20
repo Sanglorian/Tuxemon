@@ -311,6 +311,10 @@ class AlertManager:
         )
         return True
 
+    def active_text_area(self) -> TextArea | None:
+        """The TextArea the current alert is being shown in, if any."""
+        return self._active_area
+
     def is_typing(self) -> bool:
         """True while the active alert is still typing out its text."""
         area = self._active_area

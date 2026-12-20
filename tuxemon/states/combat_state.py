@@ -67,6 +67,7 @@ from tuxemon.monster.monster import Monster
 from tuxemon.monster.renderer import MonsterRenderer
 from tuxemon.platform.const import buttons
 from tuxemon.platform.const.sizes import PARTY_LIMIT
+from tuxemon.state.state import State
 from tuxemon.states.combat_animations import CombatAnimations
 from tuxemon.states.monster_menu import MonsterMenuState
 from tuxemon.status.status import Status
@@ -74,6 +75,7 @@ from tuxemon.technique.technique import Technique
 from tuxemon.tools import assert_never
 from tuxemon.ui.combat_bar import BAR_RECT, make_bar_text_area
 from tuxemon.ui.combat_notifier import CombatNotifier, TextAnimationManager
+from tuxemon.ui.continue_prompt import ContinuePrompt
 from tuxemon.ui.graphic_box import GraphicBox
 from tuxemon.ui.method_animation import MethodAnimationCache
 from tuxemon.ui.text_alignment import HorizontalAlignment
@@ -168,6 +170,16 @@ class CombatState(CombatAnimations):
         # With click-to-continue on, every line waits for the player.
         self.text_anim.wait_for_input = self._lock_update
         self.create_combat_dialog()
+        self.continue_prompt = ContinuePrompt(
+            font=self.text_area.font,
+            font_color=self.text_area.font_color,
+            font_shadow=self.text_area.font_shadow,
+            scale=self.client.context.scaling.scale_int(1),
+        )
+        self.sprites.add(
+            self.continue_prompt,
+            layer=self.sprites.get_layer_of_sprite(self.text_area) + 1,
+        )
         self.transition_phase(CombatPhase.BEGIN)
         self.task(
             partial(setattr, self, "phase", CombatPhase.READY), interval=3
@@ -234,16 +246,34 @@ class CombatState(CombatAnimations):
 
     def is_overlay_open(self) -> bool:
         """Whether a pop-up the battle must wait for is on top."""
-        cs = self.client.current_state
+        cs: State | None = self.client.current_state
         return cs is not None and cs.name in BLOCKING_OVERLAYS
+
+    def is_awaiting_player(self) -> bool:
+        """Whether the battle dialog is waiting for the action button: a
+        page to turn, or (with click-to-continue) a line to move on from."""
+        if self.dialog.is_awaiting_advance():
+            # Only this dialog's pages: menus show text of their own.
+            return self.dialog.active_text_area() is self.text_area
+        return (
+            self.text_anim.is_waiting_for_input() and not self.dialog.is_busy()
+        )
 
     def update(self, dt: float) -> None:
         """Update the combat state."""
         super().update(dt)
+        overlay_open = self.is_overlay_open()
+        if overlay_open and self.text_anim.is_waiting_for_input():
+            # The pop-up waits for the player itself: closing it is the
+            # press that moves the battle on.
+            self.text_anim.skip()
         self.text_anim.update_text_animation(
             dt,
             typing=self.dialog.is_busy(),
-            paused=self.is_overlay_open(),
+            paused=overlay_open,
+        )
+        self.continue_prompt.update_prompt(
+            dt, self.text_area, self.is_awaiting_player()
         )
         self.update_combat_phase()
 
@@ -873,9 +903,7 @@ class CombatState(CombatAnimations):
                 message = T.format(template, context)
         if result.extras:
             templates = [T.translate(extra) for extra in result.extras]
-            message = "\n".join(
-                [message, *templates] if message else templates
-            )
+            message = message + "\n" + "\n".join(templates)
         if message:
             action_time += self.text_anim.compute_text_anim_time(message)
             self.text_anim.add_text_animation(
@@ -925,13 +953,12 @@ class CombatState(CombatAnimations):
             for data in rewards.winners:
                 self.update_hud_and_level_up(data.winner)
 
-            # Level-up summaries for ALL monsters that leveled up, each
-            # popping up once the XP messages have been read.
+            # Level-up summaries for ALL monsters that leveled up
             for data in rewards.winners:
                 result = data.winner.consume_levelup_summary()
                 if result:
                     start, end, diff = result
-                    self.text_anim.add_xp_followup(
+                    self.task(
                         partial(
                             self.client.push_state,
                             "LevelUpSummaryState",
@@ -940,7 +967,8 @@ class CombatState(CombatAnimations):
                             end_level=end,
                             diff=diff,
                             use_relative_position=True,
-                        )
+                        ),
+                        interval=4.5,
                     )
 
     def announce_new_techniques(

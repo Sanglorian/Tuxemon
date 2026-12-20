@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import logging
+import math
 from collections import deque
 from collections.abc import Callable
-from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -23,39 +23,37 @@ logger = logging.getLogger(__name__)
 MIN_READ_TIME = 0.75
 
 
-@dataclass
-class TextBeat:
-    """One step of the battle's narration.
+class WaitForInput:
+    """A queued line that sets for itself whether it waits for the player,
+    rather than following the manager's ``wait_for_input``."""
 
-    ``show`` puts the step on screen: usually a line of dialog, sometimes
-    with the visuals that go with it (a monster fainting) or a pop-up.
-    """
+    def __init__(self, show: Callable[[], None], wait_for_input: bool):
+        self.show = show
+        self.wait_for_input = wait_for_input
 
-    show: Callable[[], object]
-    duration: float = 0.0
-    wait_for_input: bool = False
+    def __call__(self) -> None:
+        self.show()
 
 
 class TextAnimationManager:
     """
-    Plays the battle's narration one beat at a time.
+    Plays the battle's narration one queued line at a time.
 
-    A beat ends once its duration has passed, the dialog has finished
-    typing its text and that text has been up for ``MIN_READ_TIME``; or,
-    for a beat that waits for input, when the player presses the action
-    button (see ``skip``). While the dialog is typing, or the combat is
-    paused (a page or pop-up waiting on the player), no new beat starts.
+    A line stays up for its duration, which only counts down once the dialog
+    has finished typing it and never ends less than ``MIN_READ_TIME`` after
+    that. A line that waits for input stays up until ``skip`` is called (the
+    player pressing the action button). While the combat is paused (a page
+    or pop-up waiting on the player) nothing moves on.
     """
 
     def __init__(self, wait_for_input: bool = False) -> None:
-        self.text_queue: deque[TextBeat] = deque()
-        # Whether beats wait for the player by default.
-        self.wait_for_input = wait_for_input
-        self._current: TextBeat | None = None
+        self.text_queue: deque[tuple[Callable[[], None], float]] = deque()
         self._text_time_left: float = 0
-        self._read_time_left: float = 0
         self._xp_messages: list[str] = []
-        self._xp_followups: list[Callable[[], object]] = []
+        # Whether lines wait for the player unless they say otherwise.
+        self.wait_for_input = wait_for_input
+        # Whether a line is on screen and the narration is holding on it.
+        self._showing = False
 
     @staticmethod
     def compute_text_anim_time(message: str) -> float:
@@ -74,55 +72,64 @@ class TextAnimationManager:
 
         Parameters:
             dt: Time since the last update.
-            typing: Whether the dialog is still typing (or holding) text.
+            typing: Whether the dialog is still typing, or holding a page.
             paused: Whether the combat is waiting on the player elsewhere.
         """
-        if self._current is not None:
-            self._text_time_left -= dt
         if typing:
-            # The reading time starts once the text is all on screen.
-            self._read_time_left = MIN_READ_TIME
+            # The line isn't all on screen yet: hold it, and once it is,
+            # leave it up long enough to be read.
+            if self._showing:
+                self._text_time_left = max(
+                    self._text_time_left - dt, MIN_READ_TIME
+                )
             return
         if paused:
             return
-        if self._current is not None:
-            self._read_time_left -= dt
-            if (
-                self._current.wait_for_input
-                or self._text_time_left > 0
-                or self._read_time_left > 0
-            ):
-                return
-            self._current = None
+        self._text_time_left -= dt
+        logger.debug(
+            f"Updated animation timer: {self._text_time_left:.2f}s remaining"
+        )
+        if self._text_time_left > 0:
+            return
+        self._showing = False
         if self.text_queue:
-            self._start(self.text_queue.popleft())
+            next_animation, self._text_time_left = self.text_queue.popleft()
+            wait = (
+                next_animation.wait_for_input
+                if isinstance(next_animation, WaitForInput)
+                else self.wait_for_input
+            )
+            if wait:
+                self._text_time_left = math.inf
+            logger.debug(
+                f"Triggering next animation with duration: {self._text_time_left:.2f}s"
+            )
+            self._showing = True
+            next_animation()
 
-    def _start(self, beat: TextBeat) -> None:
-        logger.debug(f"Starting text beat with duration: {beat.duration:.2f}s")
-        self._current = beat
-        self._text_time_left = beat.duration
-        self._read_time_left = 0
-        beat.show()
+    def is_waiting_for_input(self) -> bool:
+        """Whether the line on screen stays up until the player moves on."""
+        return self._text_time_left == math.inf
 
     def skip(self) -> bool:
-        """End the current beat early, at the player's request.
+        """End the line on screen early, at the player's request.
 
-        Returns True if there was a beat to end.
+        Returns True if there was a line to end.
         """
-        if self._current is None:
+        if self._text_time_left <= 0:
             return False
-        self._current = None
+        self._text_time_left = 0
         return True
 
     def add_text_animation(
         self,
-        animation: Callable[..., object],
+        animation: Callable[..., None],
         duration: float = 0,
         wait_for_input: bool | None = None,
     ) -> None:
-        if wait_for_input is None:
-            wait_for_input = self.wait_for_input
-        self.text_queue.append(TextBeat(animation, duration, wait_for_input))
+        if wait_for_input is not None:
+            animation = WaitForInput(animation, wait_for_input)
+        self.text_queue.append((animation, duration))
         logger.debug(
             f"Queued new animation. Duration: {duration:.2f}s. Total animations in queue: {len(self.text_queue)}"
         )
@@ -131,7 +138,7 @@ class TextAnimationManager:
         return self._text_time_left
 
     def is_animating(self) -> bool:
-        return self._current is not None or bool(self.text_queue)
+        return self._text_time_left > 0 or bool(self.text_queue)
 
     def add_xp_message(self, message: str) -> None:
         self._xp_messages.append(message)
@@ -139,36 +146,22 @@ class TextAnimationManager:
             f"Added XP message: '{message}'. Total XP messages: {len(self._xp_messages)}"
         )
 
-    def add_xp_followup(self, followup: Callable[[], object]) -> None:
-        """Queue something (such as a level-up pop-up) to come once the
-        XP messages have been read."""
-        self._xp_followups.append(followup)
-
     def trigger_xp_animation(
-        self,
-        alert_func: Callable[..., None],
-        text_area: TextArea,
-        wait_for_input: bool | None = None,
+        self, alert_func: Callable[..., None], text_area: TextArea
     ) -> float | None:
-        duration: float | None = None
-        if self._xp_messages:
-            combined_message = "\n".join(self._xp_messages)
-            duration = self.compute_text_anim_time(combined_message)
-            timed_text_animation = partial(
-                alert_func, combined_message, text_area
-            )
-            self.add_text_animation(
-                timed_text_animation, duration, wait_for_input
-            )
-            self._xp_messages.clear()
-        for followup in self._xp_followups:
-            self.add_text_animation(followup, 0, wait_for_input=False)
-        self._xp_followups.clear()
+        if not self._xp_messages:
+            return None
+
+        combined_message = "\n".join(self._xp_messages)
+        duration = self.compute_text_anim_time(combined_message)
+        timed_text_animation = partial(alert_func, combined_message, text_area)
+        self.add_text_animation(timed_text_animation, duration)
+        self._xp_messages.clear()
         return duration
 
 
 class CombatNotifier:
-    """Queues combat messages, waiting for the player where configured."""
+    """Manages displaying combat messages and handling player input blocking."""
 
     def __init__(
         self,
@@ -189,8 +182,7 @@ class CombatNotifier:
         override_lock: bool | None = None,
     ) -> None:
         """
-        Queues a combat message; if configured, it stays up until the
-        player presses the action button.
+        Displays a combat message and, if configured, pushes a state to wait for player input.
         """
         if not message:
             logger.debug("Attempted to display empty message. Skipping.")
@@ -214,14 +206,14 @@ class CombatNotifier:
         self, text_area: TextArea, delay: float = 3.0
     ) -> None:
         """
-        Queues the XP messages (and any level-up pop-ups) after ``delay``.
+        Triggers XP animation and schedules input block based on actual animation duration.
         """
 
-        def trigger() -> None:
+        def trigger_and_block() -> None:
+            # Whether it waits for the player is the text queue's call.
             self.text_anim.trigger_xp_animation(
                 self.alert_manager.alert,
                 text_area,
-                wait_for_input=self._lock_update,
             )
 
-        self.state.task(trigger, interval=delay)
+        self.state.task(trigger_and_block, interval=delay)

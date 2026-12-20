@@ -15,7 +15,6 @@ from tuxemon.ui.combat_notifier import (
     TextAnimationManager,
 )
 from tuxemon.ui.continue_prompt import (
-    PROMPT_DELAY,
     PROMPT_FADE_TIME,
     ContinuePrompt,
 )
@@ -148,17 +147,14 @@ def test_xp_messages_follow_the_manager_wait():
     assert notifier.text_anim.is_waiting_for_input() is True
 
 
-def test_prompt_fades_in_after_a_moment():
+def test_prompt_fades_in():
     pygame.font.init()
     prompt = ContinuePrompt(font=Font(None, 16), scale=2)
     prompt.update_prompt(0.01, waiting=False)
     assert prompt.visible is False
 
-    # Not straight away: only once the player has been awaited a moment.
-    prompt.update_prompt(PROMPT_DELAY / 2, waiting=True)
-    assert prompt.visible is False
-
-    prompt.update_prompt(PROMPT_DELAY / 2 + PROMPT_FADE_TIME / 2, waiting=True)
+    # It starts fading in as soon as a line is waiting.
+    prompt.update_prompt(PROMPT_FADE_TIME / 2, waiting=True)
     assert prompt.visible is True
     assert 0 < prompt.image.get_alpha() < 255
 
@@ -172,7 +168,7 @@ def test_prompt_fades_in_after_a_moment():
     prompt.update_prompt(0.01, waiting=False)
     assert prompt.visible is False
     prompt.update_prompt(0.01, waiting=True)
-    assert prompt.visible is False
+    assert 0 < prompt.image.get_alpha() < 255
 
 
 def test_prompt_sits_in_the_bottom_right_of_the_box():

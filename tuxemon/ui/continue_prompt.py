@@ -21,10 +21,7 @@ if TYPE_CHECKING:
 
 # Arbata's circled A, standing for the action button.
 PROMPT_GLYPH = "\u24b6"
-# Seconds a line has been waiting before the prompt starts to fade in, so
-# it doesn't flash up for a reader who is already pressing on.
-PROMPT_DELAY = 1.0
-# Seconds the fade in takes.
+# Seconds the prompt takes to fade in once a line is waiting.
 PROMPT_FADE_TIME = 0.4
 
 
@@ -54,7 +51,7 @@ class ContinuePrompt(Sprite):
             self._waited = 0.0
             return
         self._waited += dt
-        fade = (self._waited - PROMPT_DELAY) / PROMPT_FADE_TIME
+        fade = self._waited / PROMPT_FADE_TIME
         alpha = round(255 * min(max(fade, 0.0), 1.0))
         self.visible = alpha > 0
         if alpha != self._alpha:

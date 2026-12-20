@@ -52,6 +52,8 @@ events:
     - char_face spyder_leathergym_punter,player
     - translated_dialog spyder_leathergym_punter1
     - set_variable leathergym_bout_winner:null
+    - set_variable leathergym_last_bout:null
+    - set_variable leathergym_bet_open:yes
     - translated_dialog_choice spyder_leathergym_chad:spyder_leathergym_brad:no,leathergym_bet
     - char_face spyder_leathergym_punter,down
     behav:
@@ -65,6 +67,7 @@ events:
     actions:
     - translated_dialog spyder_leathergym_punter_declined
     - set_variable leathergym_bet:null
+    - set_variable leathergym_bet_open:no
     conditions:
     - is variable_set leathergym_bet:no
     type: event
@@ -80,18 +83,26 @@ events:
     type: event
   Punter Bet Lose Brad:
     actions:
+    - char_face spyder_leathergym_punter,player
     - translated_dialog spyder_leathergym_punter_lose
     - set_variable leathergym_bet:null
     - set_variable leathergym_bout_winner:null
+    - char_face spyder_leathergym_punter,down
+    behav:
+    - talk spyder_leathergym_punter
     conditions:
     - is variable_set leathergym_bet:spyder_leathergym_brad
     - is variable_set leathergym_bout_winner:spyder_leathergym_chad
     type: event
   Punter Bet Lose Chad:
     actions:
+    - char_face spyder_leathergym_punter,player
     - translated_dialog spyder_leathergym_punter_lose
     - set_variable leathergym_bet:null
     - set_variable leathergym_bout_winner:null
+    - char_face spyder_leathergym_punter,down
+    behav:
+    - talk spyder_leathergym_punter
     conditions:
     - is variable_set leathergym_bet:spyder_leathergym_chad
     - is variable_set leathergym_bout_winner:spyder_leathergym_brad
@@ -105,6 +116,8 @@ events:
     - talk spyder_leathergym_punter
     conditions:
     - is variable_set leathergym_bet:spyder_leathergym_brad
+    - not variable_set leathergym_bout_winner:spyder_leathergym_brad
+    - not variable_set leathergym_bout_winner:spyder_leathergym_chad
     type: event
   Punter Bet Pending Chad:
     actions:
@@ -115,25 +128,51 @@ events:
     - talk spyder_leathergym_punter
     conditions:
     - is variable_set leathergym_bet:spyder_leathergym_chad
+    - not variable_set leathergym_bout_winner:spyder_leathergym_brad
+    - not variable_set leathergym_bout_winner:spyder_leathergym_chad
+    type: event
+  Punter Record Bout Brad:
+    actions:
+    - set_variable leathergym_bout_winner:spyder_leathergym_brad
+    - set_variable leathergym_bet_open:no
+    conditions:
+    - is variable_set leathergym_bet_open:yes
+    - is variable_set leathergym_last_bout:spyder_leathergym_brad
+    type: event
+  Punter Record Bout Chad:
+    actions:
+    - set_variable leathergym_bout_winner:spyder_leathergym_chad
+    - set_variable leathergym_bet_open:no
+    conditions:
+    - is variable_set leathergym_bet_open:yes
+    - is variable_set leathergym_last_bout:spyder_leathergym_chad
     type: event
   Punter Bet Win Brad:
     actions:
+    - char_face spyder_leathergym_punter,player
     - translated_dialog spyder_leathergym_punter_win
     - add_monster pickoon,18
     - set_variable leathergym_bet_won:yes
     - set_variable leathergym_bet:null
     - set_variable leathergym_bout_winner:null
+    - char_face spyder_leathergym_punter,down
+    behav:
+    - talk spyder_leathergym_punter
     conditions:
     - is variable_set leathergym_bet:spyder_leathergym_brad
     - is variable_set leathergym_bout_winner:spyder_leathergym_brad
     type: event
   Punter Bet Win Chad:
     actions:
+    - char_face spyder_leathergym_punter,player
     - translated_dialog spyder_leathergym_punter_win
     - add_monster pickoon,18
     - set_variable leathergym_bet_won:yes
     - set_variable leathergym_bet:null
     - set_variable leathergym_bout_winner:null
+    - char_face spyder_leathergym_punter,down
+    behav:
+    - talk spyder_leathergym_punter
     conditions:
     - is variable_set leathergym_bet:spyder_leathergym_chad
     - is variable_set leathergym_bout_winner:spyder_leathergym_chad
@@ -210,7 +249,7 @@ events:
   Points Brad:
     actions:
     - variable_math brad_points,+,1
-    - set_variable leathergym_bout_winner:spyder_leathergym_brad
+    - set_variable leathergym_last_bout:spyder_leathergym_brad
     - get_party_monster spyder_leathergym_brad
     - set_monster_health iid_slot_0
     - set_monster_status iid_slot_0
@@ -225,7 +264,7 @@ events:
   Points Chad:
     actions:
     - variable_math chad_points,+,1
-    - set_variable leathergym_bout_winner:spyder_leathergym_chad
+    - set_variable leathergym_last_bout:spyder_leathergym_chad
     - get_party_monster spyder_leathergym_chad
     - set_monster_health iid_slot_0
     - set_monster_status iid_slot_0

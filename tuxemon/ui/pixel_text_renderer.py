@@ -13,18 +13,71 @@ from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from pygame import SRCALPHA
+from pygame.font import Font
 from pygame.surface import Surface
 
 from tuxemon.graphics import ColorLike
 from tuxemon.ui.text_renderer import TextRenderer
 
 if TYPE_CHECKING:
-    from pygame.font import Font
-
     from tuxemon.scaling import ScalingStrategy
 
 # Colour of the pixel drop shadow (#d8d8d8), as in the pixel menus.
 PIXEL_SHADOW_COLOR = (216, 216, 216)
+
+
+class LetterSpacedFont(Font):
+    """A Font that puts ``letter_spacing`` extra px after every character.
+
+    Arbata leaves 1 px between letters, which the pixel shadow fills, so a
+    letter's shadow touches the next letter. One more px keeps them apart.
+
+    Spaces get no extra px, and neither does a letter before a space: the
+    dialogue types one character at a time, measuring each on its own, so
+    a space takes back the px the letter before it added.
+
+    Text is laid out one character at a time, so ``size`` and ``render``
+    agree with the dialogue's letter-by-letter typing, and wrapping and
+    paging (which measure with ``size``) allow for the spacing.
+    """
+
+    def __init__(
+        self, filename: str, size: int, letter_spacing: int = 0
+    ) -> None:
+        super().__init__(filename, size)
+        self.letter_spacing = letter_spacing
+
+    def size(self, text: str) -> tuple[int, int]:  # type: ignore[override]
+        if not self.letter_spacing:
+            return super().size(text)
+        width = sum(self._advance(char) for char in text)
+        return width, self.get_height()
+
+    def _advance(self, char: str) -> int:
+        width = super().size(char)[0]
+        if char == " ":
+            return max(0, width - self.letter_spacing)
+        return width + self.letter_spacing
+
+    def render(  # type: ignore[override]
+        self,
+        text: str,
+        antialias: bool,
+        color: ColorLike,
+        bgcolor: ColorLike | None = None,
+        wraplength: int = 0,
+    ) -> Surface:
+        if not self.letter_spacing or wraplength:
+            return super().render(text, antialias, color, bgcolor, wraplength)
+        surface = Surface(self.size(text), SRCALPHA)
+        if bgcolor is not None:
+            surface.fill(bgcolor)
+        x = 0
+        for char in text:
+            glyph = super().render(char, antialias, color, bgcolor)
+            surface.blit(glyph, (x, 0))
+            x += self._advance(char)
+        return surface
 
 
 class PixelShadowTextRenderer(TextRenderer):

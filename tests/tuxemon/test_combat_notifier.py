@@ -40,23 +40,21 @@ def notifier(state, alert_manager):
 def test_show_message_queues_text_animation(notifier, text_area):
     notifier.show_message_and_wait_for_input("Hello!", text_area)
     assert len(notifier.text_anim.text_queue) == 1
-    anim, duration = notifier.text_anim.text_queue[0]
-    anim()
+    notifier.text_anim.text_queue[0].show()
     notifier.alert_manager.alert.assert_called_once_with("Hello!", text_area)
 
 
-def test_show_message_schedules_wait_for_input(notifier, state, text_area):
+def test_show_message_waits_for_input(notifier, state, text_area):
     notifier.show_message_and_wait_for_input("Test", text_area)
-    assert state.task.call_count == 1
-    args, kwargs = state.task.call_args
-    assert "WaitForInputState" in str(args[0])
+    assert notifier.text_anim.text_queue[0].wait_for_input is True
+    state.client.push_state.assert_not_called()
 
 
-def test_show_message_no_lock_does_not_schedule(notifier, state, text_area):
+def test_show_message_no_lock_does_not_wait(notifier, state, text_area):
     notifier.show_message_and_wait_for_input(
         "Test", text_area, override_lock=False
     )
-    state.task.assert_not_called()
+    assert notifier.text_anim.text_queue[0].wait_for_input is False
 
 
 def test_trigger_xp_and_wait_for_input(notifier, state, text_area):
@@ -72,18 +70,32 @@ def test_show_message_ignores_empty(notifier, text_area):
     notifier.alert_manager.alert.assert_not_called()
 
 
-def test_show_message_override_lock_true(notifier, state, text_area):
+def test_show_message_override_lock_true(state, alert_manager, text_area):
+    notifier = CombatNotifier(
+        state=state,
+        text_anim_manager=TextAnimationManager(),
+        alert_manager=alert_manager,
+        lock_update=False,
+    )
     notifier.show_message_and_wait_for_input(
         "Test", text_area, override_lock=True
     )
-    state.task.assert_called_once()
+    assert notifier.text_anim.text_queue[0].wait_for_input is True
 
 
 def test_show_message_override_lock_false(notifier, state, text_area):
     notifier.show_message_and_wait_for_input(
         "Test", text_area, override_lock=False
     )
-    state.task.assert_not_called()
+    assert notifier.text_anim.text_queue[0].wait_for_input is False
+
+
+def test_xp_messages_wait_for_input_when_locked(notifier, state, text_area):
+    notifier.text_anim.add_xp_message("XP +10")
+    notifier.trigger_xp_and_wait_for_input(text_area, delay=1.0)
+    trigger = state.task.call_args[0][0]
+    trigger()
+    assert notifier.text_anim.text_queue[0].wait_for_input is True
 
 
 def test_trigger_xp_schedules_one_task(notifier, state, text_area):

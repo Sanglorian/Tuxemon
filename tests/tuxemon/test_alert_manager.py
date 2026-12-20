@@ -460,3 +460,16 @@ def test_performance_with_many_alerts_and_timing(alert_manager, text_area):
     assert not alert_manager.is_busy()
     assert alert_manager.is_dialog_complete(text_area)
     assert elapsed < 1.0, f"Processing took too long: {elapsed:.3f}s"
+
+
+def test_finish_typing_shows_rest_of_line(alert_manager, text_area):
+    alert_manager.alert("Hello world", text_area, dialog_speed="slow")
+    assert alert_manager.is_typing() is True
+    assert alert_manager.finish_typing() is True
+    assert alert_manager.is_typing() is False
+    assert alert_manager.is_busy() is False
+
+
+def test_finish_typing_when_idle(alert_manager):
+    assert alert_manager.is_typing() is False
+    assert alert_manager.finish_typing() is False

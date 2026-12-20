@@ -67,7 +67,6 @@ from tuxemon.monster.monster import Monster
 from tuxemon.monster.renderer import MonsterRenderer
 from tuxemon.platform.const import buttons
 from tuxemon.platform.const.sizes import PARTY_LIMIT
-from tuxemon.state.state import State
 from tuxemon.states.combat_animations import CombatAnimations
 from tuxemon.states.monster_menu import MonsterMenuState
 from tuxemon.status.status import Status
@@ -95,6 +94,10 @@ logger = logging.getLogger(__name__)
 MONSTER_ENTRY_STAGGER = 0.7
 
 
+# Pop-ups that hold the battle (and its narration) until they close.
+BLOCKING_OVERLAYS = frozenset({"LevelUpSummaryState"})
+
+
 EVENT_HANDLERS: dict[str, str] = {
     "monster_disappeared": "_on_monster_disappeared",
     "monster_appeared": "_on_monster_appeared",
@@ -113,22 +116,6 @@ EVENT_HANDLERS: dict[str, str] = {
     "play_animation_combat": "_on_play_animation_combat",
     "combat_dialog": "_on_combat_dialog",
 }
-
-
-class WaitForInputState(State):
-    """Just wait for input blocking everything"""
-
-    name: ClassVar[str] = "WaitForInputState"
-
-    def __init__(self, client: BaseClient, *args: Any, **kwargs: Any):
-        super().__init__(client, *args, **kwargs)
-
-    def process_event(self, event: PlayerInput) -> PlayerInput | None:
-        if event.pressed and event.button == buttons.A:
-            # Turn the dialog's page first, if it has one waiting.
-            if not self.client.alert_manager.advance_page():
-                self.client.pop_state(self)
-        return None
 
 
 class CombatState(CombatAnimations):
@@ -178,6 +165,8 @@ class CombatState(CombatAnimations):
         self.combat_session.set_battle_format(context.is_double_battle)
         self.combat_session.set_players(context.teams)
         self._lock_update = self.client.config.combat_click_to_continue
+        # With click-to-continue on, every line waits for the player.
+        self.text_anim.wait_for_input = self._lock_update
         self.create_combat_dialog()
         self.transition_phase(CombatPhase.BEGIN)
         self.task(
@@ -232,33 +221,43 @@ class CombatState(CombatAnimations):
             self.update_phase()
 
     def is_blocked(self) -> bool:
+        # The battle moves on only once everything said has been read:
+        # nothing left to say, nothing still typing, no page or pop-up
+        # waiting on the player.
         if self.text_anim.is_animating():
             return True
 
-        if self.dialog.is_awaiting_advance():
+        if self.dialog.is_busy():
             return True
 
+        return self.is_overlay_open()
+
+    def is_overlay_open(self) -> bool:
+        """Whether a pop-up the battle must wait for is on top."""
         cs = self.client.current_state
-        if cs and cs.name in {"WaitForInputState", "LevelUpSummaryState"}:
-            return True
-
-        return False
+        return cs is not None and cs.name in BLOCKING_OVERLAYS
 
     def update(self, dt: float) -> None:
         """Update the combat state."""
         super().update(dt)
-        # Hold the battle while a page of the dialog waits to be read.
-        if self.dialog.is_awaiting_advance():
-            return
-        self.text_anim.update_text_animation(dt)
+        self.text_anim.update_text_animation(
+            dt,
+            typing=self.dialog.is_busy(),
+            paused=self.is_overlay_open(),
+        )
         self.update_combat_phase()
 
     def process_event(self, event: PlayerInput) -> PlayerInput | None:
-        # The action button turns the dialog's page when one is waiting.
+        # The action button turns the dialog's page, finishes the line
+        # being typed, or moves on to the next line, in that order.
         if (
             event.pressed
             and event.button == buttons.A
-            and self.dialog.advance_page()
+            and (
+                self.dialog.advance_page()
+                or self.dialog.finish_typing()
+                or self.text_anim.skip()
+            )
         ):
             return None
         return super().process_event(event)
@@ -339,11 +338,13 @@ class CombatState(CombatAnimations):
                 c_session.remaining_players,
                 c_session.defeated_players,
             )
-            message += "\n" + self.track_battle_results(
+            lost = self.track_battle_results(
                 OutputBattle.LOST,
                 c_session.defeated_players,
                 c_session.remaining_players,
             )
+            # Wild monsters record no loss: don't leave a blank line.
+            message = "\n".join(m for m in (message, lost) if m)
             if message:
                 self.process_combat_message(message)
 
@@ -651,8 +652,7 @@ class CombatState(CombatAnimations):
             "name": method.name,
             "target": target.name,
         }
-        message: str = ""
-        message += "\n" + T.format(method.use_tech, context)
+        message = T.format(method.use_tech, context)
         # swapping monster
         if method.slug == "swap":
             params = {"name": target.name}
@@ -873,7 +873,9 @@ class CombatState(CombatAnimations):
                 message = T.format(template, context)
         if result.extras:
             templates = [T.translate(extra) for extra in result.extras]
-            message = message + "\n" + "\n".join(templates)
+            message = "\n".join(
+                [message, *templates] if message else templates
+            )
         if message:
             action_time += self.text_anim.compute_text_anim_time(message)
             self.text_anim.add_text_animation(
@@ -923,12 +925,13 @@ class CombatState(CombatAnimations):
             for data in rewards.winners:
                 self.update_hud_and_level_up(data.winner)
 
-            # Level-up summaries for ALL monsters that leveled up
+            # Level-up summaries for ALL monsters that leveled up, each
+            # popping up once the XP messages have been read.
             for data in rewards.winners:
                 result = data.winner.consume_levelup_summary()
                 if result:
                     start, end, diff = result
-                    self.task(
+                    self.text_anim.add_xp_followup(
                         partial(
                             self.client.push_state,
                             "LevelUpSummaryState",
@@ -937,8 +940,7 @@ class CombatState(CombatAnimations):
                             end_level=end,
                             diff=diff,
                             use_relative_position=True,
-                        ),
-                        interval=4.5,
+                        )
                     )
 
     def announce_new_techniques(
@@ -988,13 +990,20 @@ class CombatState(CombatAnimations):
             # monster (e.g. both targets of a spread technique fainting)
             for monster in list(party):
                 if monster.is_fainted:
-                    params = {"name": monster.name}
-                    msg = T.format("combat_fainted", params)
+                    # The monster leaves the field now, but is only seen to
+                    # faint when the narration reaches the line saying so.
+                    self.remove_monster_from_field(monster)
                     self.text_anim.add_text_animation(
-                        partial(self.dialog.alert, msg, self.text_area),
+                        partial(self._show_monster_faint, monster),
                         config_combat.action_time,
                     )
-                    self.animate_monster_faint(monster)
+
+    def _show_monster_faint(self, monster: Monster) -> None:
+        """Say that a monster fainted, and show it fainting."""
+        params = {"name": monster.name}
+        msg = T.format("combat_fainted", params)
+        self.dialog.alert(msg, self.text_area)
+        self.animate_monster_faint_out(monster)
 
     def check_party_hp(self) -> None:
         """

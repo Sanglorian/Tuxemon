@@ -269,6 +269,19 @@ class CombatAnimations(Menu[None], ABC):
 
     def animate_monster_faint(self, monster: Monster) -> None:
         """Animate a monster fainting and remove it."""
+        self.remove_monster_from_field(monster)
+        self.animate_monster_faint_out(monster)
+
+    def remove_monster_from_field(self, monster: Monster) -> None:
+        """Take a monster off the field, without showing it leave."""
+        for (
+            monsters
+        ) in self.combat_session.field_monsters.get_all_monsters().values():
+            if monster in monsters:
+                monsters.remove(monster)
+
+    def animate_monster_faint_out(self, monster: Monster) -> None:
+        """Show a monster leaving the field, then clear away its sprite."""
 
         def kill_monster() -> None:
             """Remove the monster's sprite and HUD elements."""
@@ -278,13 +291,6 @@ class CombatAnimations(Menu[None], ABC):
 
         self.animate_monster_leave(monster)
         self.task(kill_monster, interval=2)
-
-        for (
-            monsters
-        ) in self.combat_session.field_monsters.get_all_monsters().values():
-            if monster in monsters:
-                monsters.remove(monster)
-
         self.animate_update_horde_hud()
         # Update the party HUD to reflect the fainted tuxemon
         self.animate_update_party_hud()

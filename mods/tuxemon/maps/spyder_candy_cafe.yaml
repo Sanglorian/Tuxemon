@@ -57,8 +57,8 @@ events:
     actions:
     - translated_dialog spyder_barmaid_cafe3
     - add_monster nudiflot_male,25
-    - open_journal nudiflot_male
     - set_variable cafe_done:yes
+    - open_journal nudiflot_male
     - unlock_controls
     - pathfind spyder_candycafe_nora,8,10
     - remove_npc spyder_candycafe_nora

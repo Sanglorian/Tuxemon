@@ -202,6 +202,20 @@ class PixelTextArea(TextArea):
         self.drawing_text = True
         self._redraw()
 
+    def text_end(self) -> tuple[int, int] | None:
+        """
+        Where the last line ends, in nominal px from the area's top left:
+        the right edge of its glyphs and the top of its capitals. None if
+        there is no text.
+        """
+        lines = [line for line in self._lines if line]
+        if not lines:
+            return None
+        row = len(self._lines) - 1 - self._lines[::-1].index(lines[-1])
+        ink = self.font.render(lines[-1], False, (0, 0, 0)).get_bounding_rect()
+        left, top = self.origin
+        return left + ink.width, top + row * self.line_pitch
+
     def __next__(self) -> None:
         if not self.animated or not self.drawing_text:
             self.drawing_text = False

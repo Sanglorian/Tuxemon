@@ -311,6 +311,26 @@ class AlertManager:
         )
         return True
 
+    def active_text_area(self) -> TextArea | None:
+        """The TextArea the current alert is being shown in, if any."""
+        return self._active_area
+
+    def is_typing(self) -> bool:
+        """True while the active alert is still typing out its text."""
+        area = self._active_area
+        return area is not None and area.drawing_text
+
+    def finish_typing(self) -> bool:
+        """Show the rest of the text being typed at once.
+
+        Returns True if there was text being typed.
+        """
+        if not self.is_typing():
+            return False
+        assert self._active_area
+        self.dump_remaining_text(self._active_area)
+        return True
+
     def is_dialog_complete(self, text_area: TextArea) -> bool:
         """Return True if the given TextArea has finished drawing text."""
         if text_area is None:

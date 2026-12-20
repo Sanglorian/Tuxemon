@@ -186,7 +186,7 @@ class MainCombatMenuState(BarGridMenu[MenuGameObj], PopUpMenu[MenuGameObj]):
             )
         params = {"name": monster.name}
         message = T.format("combat_monster_choice", params)
-        self.event_bus.publish("combat_dialog", message=message)
+        self.event_bus.publish("combat_dialog", message=message, prompt=True)
 
     def calculate_menu_rectangle(self) -> Rect:
         scaling = self.client.context.scaling

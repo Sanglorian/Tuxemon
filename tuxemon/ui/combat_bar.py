@@ -30,14 +30,15 @@ BAR_RECT = (0, 108, 256, 36)
 # Tops of the capitals of the bar's two rows of text.
 BAR_ROWS = (116, 128)
 LINE_PITCH = BAR_ROWS[1] - BAR_ROWS[0]
-# Left edge of dialog text, and how wide a line of it may run. Lines stop
-# short of the right margin by PROMPT_ROOM, so the "press A" prompt always
-# fits after the last of them.
-DIALOG_LEFT = 8
-PROMPT_GAP = 3
+# The "press A" prompt's bottom right corner, just inside the dialog box's
+# border, and its colour.
+PROMPT_BOTTOMRIGHT = (248, 136)
 PROMPT_WIDTH = 9
-PROMPT_ROOM = PROMPT_GAP + PROMPT_WIDTH
-DIALOG_WIDTH = BAR_RECT[2] - 2 * DIALOG_LEFT - PROMPT_ROOM
+PROMPT_COLOR: ColorLike = (168, 66, 40)
+# Left edge of dialog text, and how wide a line of it may run: lines stop
+# short of the prompt.
+DIALOG_LEFT = 8
+DIALOG_WIDTH = PROMPT_BOTTOMRIGHT[0] - PROMPT_WIDTH - 4 - DIALOG_LEFT
 
 # The action menu's panel, on the right of the bar, and the left edges of
 # its two columns of labels.

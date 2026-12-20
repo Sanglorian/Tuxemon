@@ -372,10 +372,14 @@ class CombatState(CombatAnimations):
             action = self.combat_session.action_queue.pop()
             self.perform_action(action.user, action.method, action.target)
             self.combat_session.action_queue.sort()
+            # A hit lands within a second, so who fainted and what
+            # experience it earned are known from then. Saying so queues
+            # behind the action's own text, so waiting any longer only
+            # holds the battle up. These run in this order.
             self.task(self.check_party_hp, interval=1)
-            self.task(self.animate_party_status, interval=3)
+            self.task(self.animate_party_status, interval=1)
             self.notifier.trigger_xp_and_wait_for_input(
-                self.text_area, on_shown=self.show_experience_gained
+                self.text_area, delay=1, on_shown=self.show_experience_gained
             )
 
     def create_combat_dialog(self) -> None:

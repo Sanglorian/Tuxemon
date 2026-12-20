@@ -55,6 +55,8 @@ HUD_LAYER = 100
 # finished travelling there.
 HUD_SLIDE_DELAY = 1.3
 HUD_SLIDE_DURATION = 2.0
+# Seconds an HP bar takes to move to a monster's new HP.
+HP_BAR_TIME = 0.7
 
 # EXP bar pacing. Cubic rather than the default quintic ease-out: the quintic
 # creeps for a long time at the end, which suits sprites but not a gauge.
@@ -351,19 +353,27 @@ class CombatAnimations(Menu[None], ABC):
         # just want the end of the animation, not the entire thing
         ani.seek(0.735)
 
-    def animate_hp(self, monster: Monster) -> None:
+    def animate_hp(self, monster: Monster) -> float:
+        """
+        Move a monster's HP bar to its HP.
+
+        Returns:
+            How long the bar takes to get there: 0 if it is there already.
+        """
         hp_bar = self.bars.get_hp_bar(monster)
+        moves = hp_bar.value != monster.hp_ratio
 
         ani = Animation(
             hp_bar,
             value=monster.hp_ratio,
-            duration=0.7,
+            duration=HP_BAR_TIME,
             transition="out_quint",
         )
 
         ani.schedule(self.refresh_ui, ScheduleType.ON_UPDATE)
         ani.schedule(self.refresh_ui, ScheduleType.ON_FINISH)
         self.animations.add(ani)
+        return HP_BAR_TIME if moves else 0.0
 
     def claim_exp_bar(self, monster: Monster) -> None:
         """

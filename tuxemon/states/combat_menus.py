@@ -192,6 +192,11 @@ class MainCombatMenuState(BarGridMenu[MenuGameObj], PopUpMenu[MenuGameObj]):
         scaling = self.client.context.scaling
         return Rect(scaling.scale_tuple(ACTION_PANEL_RECT))
 
+    def shutdown(self) -> None:
+        # The prompt has been answered: take it down with the menu.
+        self.combat.take_down_prompt()
+        super().shutdown()
+
     def get_menu_profile(self) -> tuple[dict[str, str], dict[str, bool]]:
         if self.combat_session.is_trainer_battle:
             return MenuProfiles.default_trainer_battle()

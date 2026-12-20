@@ -101,6 +101,8 @@ MONSTER_ENTRY_STAGGER = 0.7
 # covering the HUD.
 SUMMARY_AFTER_BAR = 0.4
 
+# Seconds into an action that its hit lands and the HP bars start to move.
+HIT_TIME = 1.0
 
 # Pop-ups that hold the battle (and its narration) until they close.
 BLOCKING_OVERLAYS = frozenset({"LevelUpSummaryState"})
@@ -434,17 +436,39 @@ class CombatState(CombatAnimations):
         """Take one action from the queue and do it."""
         if not self.combat_session.action_queue.is_empty():
             action = self.combat_session.action_queue.pop()
-            self.perform_action(action.user, action.method, action.target)
-            self.combat_session.action_queue.sort()
-            # A hit lands within a second, so who fainted and what
-            # experience it earned are known from then. Saying so queues
-            # behind the action's own text, so waiting any longer only
-            # holds the battle up. These run in this order.
-            self.task(self.check_party_hp, interval=1)
-            self.task(self.animate_party_status, interval=1)
-            self.notifier.trigger_xp_and_wait_for_input(
-                self.text_area, delay=1, on_shown=self.show_experience_gained
+            shown = self.perform_action(
+                action.user, action.method, action.target
             )
+            self.combat_session.action_queue.sort()
+            # The hit lands a moment into the action, in time with the
+            # target's shake. An action that put nothing on screen (a lasting
+            # status ticking over in silence) lands at once.
+            self.task(self.resolve_action, interval=HIT_TIME if shown else 0.0)
+
+    def resolve_action(self) -> None:
+        """Move the HP bars to the action's outcome, then settle it once
+        they get there. The battle waits on both, as they are tasks."""
+        bar_time = self.check_party_hp()
+        self.task(self.settle_action, interval=bar_time)
+
+    def settle_action(self) -> None:
+        """With the HP bars still, faint anyone left at 0 HP and announce
+        the experience their defeat earned."""
+        self.animate_party_status()
+        self.notifier.trigger_xp_and_wait_for_input(
+            self.text_area, delay=0, on_shown=self.show_experience_gained
+        )
+
+    def take_down_prompt(self) -> None:
+        """
+        Clear the "What will ... do?" prompt once it has been answered.
+
+        Otherwise it stays in the bar until the next line replaces it, and
+        if it was still typing out, the battle waits for it to finish.
+        """
+        self.dialog.finish_typing()
+        if not self.dialog.is_busy():
+            self.text_area.text = ""
 
     def create_combat_dialog(self) -> None:
         """Create the area where battle messages are displayed."""
@@ -670,7 +694,7 @@ class CombatState(CombatAnimations):
         user: Monster | NPC | None,
         method: Technique | Item | Status | None,
         target: Monster,
-    ) -> None:
+    ) -> bool:
         """
         Perform the action.
 
@@ -678,17 +702,23 @@ class CombatState(CombatAnimations):
             user: Monster or NPC that does the action.
             method: Technique or item or status used.
             target: Monster that receives the action.
+
+        Returns:
+            Whether the action showed anything: a message or an animation.
         """
         if isinstance(method, Technique) and isinstance(user, Monster):
             self._handle_monster_technique(user, method, target)
+            return True
         elif isinstance(method, Item) and isinstance(user, NPC):
             self._handle_npc_item(user, method, target)
+            return True
         elif isinstance(method, Status):
-            self._handle_status(method, target)
+            return self._handle_status(method, target)
         else:
             logger.warning(
                 f"No combat handler found for method={type(method)}, user={type(user)}"
             )
+            return False
 
     def _handle_monster_technique(
         self,
@@ -905,9 +935,10 @@ class CombatState(CombatAnimations):
             partial(self.dialog.alert, message, self.text_area), action_time
         )
 
-    def _handle_status(self, status: Status, target: Monster) -> None:
+    def _handle_status(self, status: Status, target: Monster) -> bool:
+        """Apply a status's turn; return whether it showed anything."""
         if not target.status.has_status(status.slug):
-            return
+            return False
         action_time = 0.0
         result = self.combat_session.apply_status(
             self.session, status, target, EffectPhase.PERFORM_STATUS
@@ -936,12 +967,13 @@ class CombatState(CombatAnimations):
             # Nothing to announce this round (e.g. a status whose text is
             # shown when it is gained), so stay silent rather than playing
             # its sound and animation on every turn.
-            return
+            return False
         action_time += self.text_anim.compute_text_anim_time(message)
         self.text_anim.add_text_animation(
             partial(self.dialog.alert, message, self.text_area),
             action_time,
         )
+        animated = False
         if result.success:
             self.event_bus.publish(
                 "play_sound_combat",
@@ -951,6 +983,8 @@ class CombatState(CombatAnimations):
             self.event_bus.publish(
                 "play_animation_combat", status, target, None, action_time
             )
+            animated = self._method_cache.get(status, False) is not None
+        return bool(message) or animated
 
     def award_experience_and_money(self, monster: Monster) -> None:
         """
@@ -1161,7 +1195,7 @@ class CombatState(CombatAnimations):
         self.dialog.alert(msg, self.text_area)
         self.animate_monster_faint_out(monster)
 
-    def check_party_hp(self) -> None:
+    def check_party_hp(self) -> float:
         """
         Apply status effects, then check HP, and party status.
 
@@ -1175,16 +1209,21 @@ class CombatState(CombatAnimations):
             monster has fainted
 
         * Monsters will be removed from play here
+
+        Returns:
+            How long the HP bars take to finish moving.
         """
+        bar_time = 0.0
         all_monsters = self.combat_session.field_monsters.get_all_monsters()
         for monster_party in list(all_monsters.values()):
             # iterate a copy: status effects applied below can remove a monster
             # from this list, which would otherwise skip the following monster
             for monster in list(monster_party):
-                self.animate_hp(monster)
+                bar_time = max(bar_time, self.animate_hp(monster))
                 self.apply_status_effects(monster)
                 if monster.is_fainted:
                     self.handle_monster_defeat(monster)
+        return bar_time
 
     def apply_status_effects(self, monster: Monster) -> None:
         """

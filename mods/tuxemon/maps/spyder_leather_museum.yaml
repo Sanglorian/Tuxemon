@@ -329,7 +329,7 @@ events:
   Talk Old Man:
     actions:
     - translated_dialog spyder_museum_oldman1
-    - choice_monster rockitten:agnite:tweesher:nut:lambert,museum_oldman_choice
+    - translated_dialog_choice rockitten:agnite:tweesher:nut:lambert,museum_oldman_choice
     behav:
     - talk spyder_leathermuseum_oldman
     conditions:

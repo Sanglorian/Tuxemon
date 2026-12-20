@@ -1,0 +1,720 @@
+events:
+  Teleport to Flower City A:
+    x: 7
+    y: 39
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,down
+    actions:
+    - transition_teleport player,spyder_flower_city.tmx,27,0,0.3
+    - char_face player,down
+  Teleport to Flower City B:
+    x: 8
+    y: 39
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,down
+    actions:
+    - transition_teleport player,spyder_flower_city.tmx,28,0,0.3
+    - char_face player,down
+  Teleport to Mansion A:
+    x: 7
+    y: 12
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,up
+    actions:
+    - transition_teleport player,spyder_mansion.tmx,10,17,0.3
+    - char_face player,up
+  Teleport to Mansion B:
+    x: 6
+    y: 12
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,up
+    actions:
+    - transition_teleport player,spyder_mansion.tmx,10,17,0.3
+    - char_face player,up
+  encounter 3 A:
+    x: 14
+    y: 4
+    width: 4
+    height: 5
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_routea,11
+    - play_map_animation grass,0.1,noloop,player
+  encounter 3 B:
+    x: 5
+    y: 23
+    width: 7
+    height: 4
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_routea,11
+    - play_map_animation grass,0.1,noloop,player
+  encounter 3 C:
+    x: 4
+    y: 31
+    width: 5
+    height: 5
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_routea,11
+    - play_map_animation grass,0.1,noloop,player
+  encounter 3 D:
+    x: 2
+    y: 28
+    width: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_routea,11
+    - play_map_animation grass,0.1,noloop,player
+  encounter 3 E:
+    x: 10
+    y: 30
+    height: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_routea,11
+    - play_map_animation grass,0.1,noloop,player
+  encounter 3 F:
+    x: 16
+    y: 33
+    width: 2
+    height: 3
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_routea,11
+    - play_map_animation grass,0.1,noloop,player
+  encounter 3 G:
+    x: 16
+    y: 21
+    width: 2
+    height: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_routea,11
+    - play_map_animation grass,0.1,noloop,player
+  Environment Day:
+    x: 6
+    y: 0
+    type: event
+    conditions:
+    - not time_is stage_of_day,equals,night
+    - not environment_is grass
+    actions:
+    - set_environment grass
+  Environment Night:
+    x: 5
+    y: 0
+    type: event
+    conditions:
+    - is time_is stage_of_day,equals,night
+    - not environment_is night_grass
+    actions:
+    - set_environment night_grass
+  Billie:
+    x: 16
+    y: 18
+    width: 2
+    type: event
+    conditions:
+    - not variable_set routeabillie:yes
+    - is char_at player
+    actions:
+    - char_stop player
+    - lock_controls
+    - create_npc spyder_billie,16,11
+    - pathfind_to_char player,spyder_billie
+    - char_face player,spyder_billie
+    - unlock_controls
+    - translated_dialog spyder_routea_billie1
+    - add_monster billie_choice,20,spyder_billie,5,10
+    - set_monster_attribute add_monster,gender,male
+    - add_monster cardiwing,17,spyder_billie,5,10
+    - set_monster_attribute add_monster,gender,female
+    - add_monster eyesore,17,spyder_billie,5,10
+    - set_monster_attribute add_monster,gender,female
+    - add_monster viviphyta,17,spyder_billie,5,10
+    - set_monster_attribute add_monster,gender,male
+    - start_battle player,spyder_billie
+    - translated_dialog spyder_routea_billie2
+    - pathfind spyder_billie,17,25
+    - remove_npc spyder_billie
+    - set_variable routeabillie:yes
+  Create Vince:
+    x: 4
+    y: 18
+    type: event
+    conditions:
+    - not char_exists spyder_routea_vince
+    actions:
+    - create_npc spyder_routea_vince,4,18
+    - char_face spyder_routea_vince,right
+  Talk Vince3:
+    x: 3
+    y: 19
+    type: event
+    conditions:
+    - is variable_set vincefirst:yes
+    - is variable_set vincesecond:yes
+    - not battle_outcome player,won,spyder_routea_vince
+    actions:
+    - translated_dialog spyder_routea_vince3
+    - add_monster sapsnap,18,spyder_routea_vince,5,10
+    - start_battle player,spyder_routea_vince
+    - translated_dialog spyder_routea_vince4
+    behav:
+    - talk spyder_routea_vince
+  Create Doris:
+    x: 10
+    y: 22
+    type: event
+    conditions:
+    - not char_exists spyder_routea_doris
+    actions:
+    - create_npc spyder_routea_doris,10,22
+    - char_face spyder_routea_doris,left
+  Talk Doris A:
+    x: 4
+    y: 22
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_routea_doris
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_routea_doris
+    - char_face player,spyder_routea_doris
+    - char_talk spyder_routea_doris,pre_battle
+    - unlock_controls
+    - add_monster shybulb,12,spyder_routea_doris,5,10
+    - add_monster trapsnap,14,spyder_routea_doris,5,10
+    - start_battle player,spyder_routea_doris
+    - char_talk spyder_routea_doris,post_battle_lose
+  Create Dagger:
+    x: 2
+    y: 22
+    type: event
+    conditions:
+    - not char_exists spyder_routea_dagger
+    actions:
+    - create_npc spyder_routea_dagger,2,22
+    - char_face spyder_routea_dagger,down
+  Talk Dagger:
+    x: 2
+    y: 23
+    height: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_routea_dagger
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_routea_dagger
+    - char_face player,spyder_routea_dagger
+    - char_talk spyder_routea_dagger,pre_battle
+    - unlock_controls
+    - add_monster cardiwing,16,spyder_routea_dagger,5,10
+    - start_battle player,spyder_routea_dagger
+    - char_talk spyder_routea_dagger,post_battle_lose
+  Talk Doris B:
+    x: 10
+    y: 21
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_routea_doris
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_routea_doris
+    - char_face player,spyder_routea_doris
+    - char_talk spyder_routea_doris,pre_battle
+    - unlock_controls
+    - add_monster shybulb,12,spyder_routea_doris,5,10
+    - add_monster trapsnap,14,spyder_routea_doris,5,10
+    - start_battle player,spyder_routea_doris
+    - char_talk spyder_routea_doris,post_battle_lose
+  Create Koan:
+    x: 2
+    y: 37
+    type: event
+    conditions:
+    - not char_exists spyder_routea_koan
+    actions:
+    - create_npc spyder_routea_koan,2,37
+    - char_face spyder_routea_koan,right
+  Talk Koan:
+    x: 3
+    y: 37
+    width: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_routea_koan
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_routea_koan
+    - char_face player,spyder_routea_koan
+    - char_talk spyder_routea_koan,pre_battle
+    - unlock_controls
+    - add_monster shybulb,12,spyder_routea_koan,5,10
+    - add_monster budaye,12,spyder_routea_koan,5,10
+    - start_battle player,spyder_routea_koan
+    - char_talk spyder_routea_koan,post_battle_lose
+  Create Lexi:
+    x: 2
+    y: 30
+    type: event
+    conditions:
+    - not char_exists spyder_routea_lexi
+    actions:
+    - create_npc spyder_routea_lexi,2,30
+  Talk Lexi:
+    x: 2
+    y: 31
+    height: 2
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_routea_lexi
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_routea_lexi
+    - char_face player,spyder_routea_lexi
+    - char_talk spyder_routea_lexi,pre_battle
+    - unlock_controls
+    - add_monster vamporm,14,spyder_routea_lexi,5,10
+    - add_monster katapill,14,spyder_routea_lexi,5,10
+    - start_battle player,spyder_routea_lexi
+    - char_talk spyder_routea_lexi,post_battle_lose
+  Create Lotu:
+    x: 13
+    y: 31
+    type: event
+    conditions:
+    - not char_exists spyder_routea_lotu
+    actions:
+    - create_npc spyder_routea_lotu,14,31
+    - char_face spyder_routea_lotu,up
+  Talk Lotu A:
+    x: 14
+    y: 30
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_routea_lotu
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_routea_lotu
+    - char_face player,spyder_routea_lotu
+    - char_talk spyder_routea_lotu,pre_battle
+    - unlock_controls
+    - add_monster narcileaf,14,spyder_routea_lotu,5,10
+    - add_monster tarpeur,14,spyder_routea_lotu,5,10
+    - start_battle player,spyder_routea_lotu
+    - char_talk spyder_routea_lotu,post_battle_lose
+  Talk Connie:
+    x: 12
+    y: 27
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_routea_connie
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_routea_connie
+    - char_face player,spyder_routea_connie
+    - char_talk spyder_routea_connie,pre_battle
+    - unlock_controls
+    - add_monster sharpfin,14,spyder_routea_connie,5,10
+    - add_monster bigfin,14,spyder_routea_connie,5,10
+    - start_battle player,spyder_routea_connie
+    - char_talk spyder_routea_connie,post_battle_lose
+  Create Connie:
+    x: 12
+    y: 26
+    type: event
+    conditions:
+    - not char_exists spyder_routea_connie
+    actions:
+    - create_npc spyder_routea_connie,12,26
+  Create Joe:
+    x: 12
+    y: 34
+    type: event
+    conditions:
+    - not char_exists spyder_routea_joe
+    actions:
+    - create_npc spyder_routea_joe,12,34
+    - char_face spyder_routea_joe,left
+  Talk Joe1:
+    x: 9
+    y: 34
+    width: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_routea_joe
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_routea_joe
+    - char_face player,spyder_routea_joe
+    - char_talk spyder_routea_joe,pre_battle
+    - unlock_controls
+    - add_monster katapill,16,spyder_routea_joe,5,10
+    - start_battle player,spyder_routea_joe
+    - char_talk spyder_routea_joe,post_battle_lose
+  Create Rosy:
+    x: 11
+    y: 17
+    type: event
+    conditions:
+    - not char_exists spyder_routea_rosy
+    actions:
+    - create_npc spyder_routea_rosy,11,17
+  Talk Rosy:
+    x: 11
+    y: 18
+    height: 2
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_routea_rosy
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_routea_rosy
+    - char_face player,spyder_routea_rosy
+    - char_talk spyder_routea_rosy,pre_battle
+    - unlock_controls
+    - add_monster shammer,16,spyder_routea_rosy,5,10
+    - start_battle player,spyder_routea_rosy
+    - char_talk spyder_routea_rosy,post_battle_lose
+  Create Maniac:
+    x: 6
+    y: 15
+    type: event
+    conditions:
+    - not char_exists spyder_routea_john
+    actions:
+    - create_npc spyder_routea_john,6,15
+    - char_face spyder_routea_john,right
+  Talk Maniac:
+    x: 3
+    y: 15
+    type: event
+    actions:
+    - translated_dialog spyder_routea_maniac
+    behav:
+    - talk spyder_routea_john
+  Create Firefighter:
+    x: 17
+    y: 12
+    type: event
+    conditions:
+    - not char_exists spyder_routea_jarod
+    actions:
+    - create_npc spyder_routea_jarod,17,12
+  Talk Firefighter:
+    x: 18
+    y: 12
+    type: event
+    actions:
+    - translated_dialog spyder_routea_firefighter
+    behav:
+    - talk spyder_routea_jarod
+  Talk Vince1:
+    x: 3
+    y: 18
+    type: event
+    conditions:
+    - not variable_set vincefirst:yes
+    actions:
+    - char_talk spyder_routea_vince,pre_battle
+    - set_variable vincefirst:yes
+    behav:
+    - talk spyder_routea_vince
+  Talk Vince2:
+    x: 2
+    y: 18
+    type: event
+    conditions:
+    - is variable_set vincefirst:yes
+    - not variable_set vincesecond:yes
+    actions:
+    - char_talk spyder_routea_vince,post_battle_lose
+    - set_variable vincesecond:yes
+    behav:
+    - talk spyder_routea_vince
+  Teleport to Top A:
+    x: 5
+    y: 6
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,up
+    actions:
+    - transition_teleport player,spyder_mansion_top.tmx,7,18,0.3
+    - char_face player,up
+  Teleport to Top B:
+    x: 8
+    y: 6
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,up
+    actions:
+    - transition_teleport player,spyder_mansion_top.tmx,10,18,0.3
+    - char_face player,up
+  Create Super Potion:
+    x: 10
+    y: 6
+    type: event
+    conditions:
+    - not char_exists spyder_routea_super
+    - not variable_set routea_super:yes
+    actions:
+    - create_npc spyder_routea_super,10,6
+  Super Potion:
+    x: 9
+    y: 6
+    type: event
+    actions:
+    - translated_dialog super_potion,,center,center,center
+    - add_item super_potion
+    - remove_npc spyder_routea_super
+    - set_variable routea_super:yes
+    behav:
+    - talk spyder_routea_super
+  Create Tea:
+    x: 14
+    y: 24
+    type: event
+    conditions:
+    - not char_exists spyder_routea_tea
+    - not variable_set routea_tea:yes
+    actions:
+    - create_npc spyder_routea_tea,14,24
+  Tea:
+    x: 14
+    y: 23
+    type: event
+    actions:
+    - translated_dialog tea,,center,center,center
+    - add_item tea
+    - remove_npc spyder_routea_tea
+    - set_variable routea_tea:yes
+    behav:
+    - talk spyder_routea_tea
+  Create Cureall:
+    x: 4
+    y: 30
+    type: event
+    conditions:
+    - not char_exists spyder_routea_cureall
+    - not variable_set routea_cureall:yes
+    actions:
+    - create_npc spyder_routea_cureall,4,30
+  Cureall:
+    x: 4
+    y: 29
+    type: event
+    actions:
+    - translated_dialog cureall,,center,center,center
+    - add_item cureall
+    - remove_npc spyder_routea_cureall
+    - set_variable routea_cureall:yes
+    behav:
+    - talk spyder_routea_cureall
+  Post Talk Koan:
+    x: 1
+    y: 37
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_routea_koan
+    actions:
+    - char_talk spyder_routea_koan,post_battle_lose
+    behav:
+    - talk spyder_routea_koan
+  Post Talk Lexi:
+    x: 1
+    y: 30
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_routea_lexi
+    actions:
+    - char_talk spyder_routea_lexi,post_battle_lose
+    behav:
+    - talk spyder_routea_lexi
+  Post Talk Dagger:
+    x: 1
+    y: 22
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_routea_dagger
+    actions:
+    - char_talk spyder_routea_dagger,post_battle_lose
+    behav:
+    - talk spyder_routea_dagger
+  Talk Vince4:
+    x: 2
+    y: 19
+    type: event
+    conditions:
+    - is variable_set vincefirst:yes
+    - is variable_set vincesecond:yes
+    - is battle_outcome player,won,spyder_routea_vince
+    actions:
+    - translated_dialog spyder_routea_vince4
+    behav:
+    - talk spyder_routea_vince
+  Post Talk Rosy:
+    x: 11
+    y: 16
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_routea_rosy
+    actions:
+    - char_talk spyder_routea_rosy,post_battle_lose
+    behav:
+    - talk spyder_routea_rosy
+  Post Talk Doris:
+    x: 10
+    y: 20
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_routea_doris
+    actions:
+    - char_talk spyder_routea_doris,post_battle_lose
+    behav:
+    - talk spyder_routea_doris
+  Post Talk Connie:
+    x: 12
+    y: 25
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_routea_connie
+    actions:
+    - char_talk spyder_routea_connie,post_battle_lose
+    behav:
+    - talk spyder_routea_connie
+  Post Talk Joe:
+    x: 12
+    y: 33
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_routea_joe
+    actions:
+    - char_talk spyder_routea_joe,post_battle_lose
+    behav:
+    - talk spyder_routea_joe
+  Talk Lotu B:
+    x: 15
+    y: 30
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_routea_lotu
+    actions:
+    - char_talk spyder_routea_lotu,post_battle_lose
+    behav:
+    - talk spyder_routea_lotu
+  Create Nurse:
+    x: 5
+    y: 27
+    type: event
+    conditions:
+    - not char_exists spyder_routea_nurse
+    - not variable_set routea_nurse_used:yes
+    actions:
+    - create_npc spyder_routea_nurse,5,27
+  Talk Nurse:
+    x: 4
+    y: 27
+    type: event
+    conditions:
+    - not variable_set routea_nurse_used:yes
+    actions:
+    - translated_dialog spyder_generic_nurse
+    - char_stop player
+    - lock_controls
+    - screen_transition 1
+    - wait 0.5
+    - unlock_controls
+    - set_monster_health
+    - set_monster_status
+    - translated_dialog spyder_output_nurse4
+    - set_variable routea_nurse_used:yes
+    behav:
+    - talk spyder_routea_nurse
+  Talk Nurse - Out of Supplies:
+    x: 4
+    y: 27
+    type: event
+    conditions:
+    - is variable_set routea_nurse_used:yes
+    actions:
+    - translated_dialog spyder_citypark_nurse_empty
+    behav:
+    - talk spyder_routea_nurse
+  Track routea:
+    x: 0
+    y: 0
+    width: 20
+    height: 40
+    type: event
+    conditions:
+    - is char_at player
+    - not tracker player,routea
+    actions:
+    - add_tracker player,routea
+  Create Item Bivouac:
+    type: event
+    conditions:
+    - not char_exists spyder_routea_box1
+    - not variable_set routea_item_bivouac:yes
+    actions:
+    - create_npc spyder_routea_box1,10,30
+  Item Bivouac:
+    type: event
+    actions:
+    - translated_dialog bivouac,,center,center,center
+    - add_item bivouac
+    - remove_npc spyder_routea_box1
+    - set_variable routea_item_bivouac:yes
+    behav:
+    - talk spyder_routea_box1

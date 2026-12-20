@@ -1,0 +1,344 @@
+events:
+  Teleport to Middle A:
+    x: 1
+    y: 17
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,down
+    actions:
+    - transition_teleport player,spyder_mansion.tmx,1,2,0.3
+    - char_face player,down
+  Teleport to Middle B:
+    x: 2
+    y: 17
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,down
+    actions:
+    - transition_teleport player,spyder_mansion.tmx,2,2,0.3
+    - char_face player,down
+  Play Music:
+    x: 0
+    y: 0
+    type: event
+    conditions:
+    - not music_playing music_jester_theme
+    actions:
+    - play_music music_jester_theme
+  Environment:
+    x: 2
+    y: 0
+    type: event
+    conditions:
+    - not environment_is interior
+    actions:
+    - set_environment interior
+  Talk Mickey:
+    x: 4
+    y: 10
+    width: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_top_mickey
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_top_mickey
+    - char_face player,spyder_top_mickey
+    - char_talk spyder_top_mickey,pre_battle
+    - unlock_controls
+    - add_monster gectile,25,spyder_top_mickey,5,10
+    - add_monster cardiwing,25,spyder_top_mickey,5,10
+    - start_battle player,spyder_top_mickey
+    - char_talk spyder_top_mickey,post_battle_lose
+  Create Mickey:
+    x: 3
+    y: 10
+    type: event
+    conditions:
+    - not char_exists spyder_top_mickey
+    actions:
+    - create_npc spyder_top_mickey,3,10
+    - char_face spyder_top_mickey,right
+  Create Jackson:
+    x: 15
+    y: 9
+    type: event
+    conditions:
+    - not char_exists spyder_top_jackson
+    actions:
+    - create_npc spyder_top_jackson,15,9
+  Create Russell:
+    x: 7
+    y: 13
+    type: event
+    conditions:
+    - not char_exists spyder_top_russell
+    actions:
+    - create_npc spyder_top_russell,7,13
+    - char_face spyder_top_russell,left
+  Create Barmaid:
+    x: 19
+    y: 15
+    type: event
+    conditions:
+    - not char_exists spyder_top_maura
+    actions:
+    - create_npc spyder_top_maura,19,15
+  Create Dancer:
+    x: 20
+    y: 3
+    type: event
+    conditions:
+    - not char_exists spyder_top_penelope
+    actions:
+    - create_npc spyder_top_penelope,20,3
+  Create Ricardo:
+    x: 15
+    y: 3
+    type: event
+    conditions:
+    - not char_exists spyder_top_ricardo
+    actions:
+    - create_npc spyder_top_ricardo,15,3
+  Talk Russell:
+    x: 3
+    y: 13
+    width: 4
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_top_russell
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_top_russell
+    - char_face player,spyder_top_russell
+    - char_talk spyder_top_russell,pre_battle
+    - unlock_controls
+    - add_monster av8r,22,spyder_top_russell,5,10
+    - add_monster mrmoswitch,22,spyder_top_russell,5,10
+    - add_monster k9,22,spyder_top_russell,5,10
+    - start_battle player,spyder_top_russell
+    - char_talk spyder_top_russell,post_battle_lose
+  Talk Ricardo:
+    x: 15
+    y: 6
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_top_ricardo
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_top_ricardo
+    - char_face player,spyder_top_ricardo
+    - char_talk spyder_top_ricardo,pre_battle
+    - unlock_controls
+    - add_monster lapinou,22,spyder_top_ricardo,5,10
+    - add_monster squabbit,22,spyder_top_ricardo,5,10
+    - start_battle player,spyder_top_ricardo
+    - char_talk spyder_top_ricardo,post_battle_lose
+  Talk Jackson:
+    x: 15
+    y: 10
+    height: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_top_jackson
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_top_jackson
+    - char_face player,spyder_top_jackson
+    - char_talk spyder_top_jackson,pre_battle
+    - unlock_controls
+    - add_monster viviteel,26,spyder_top_jackson,5,10
+    - start_battle player,spyder_top_jackson
+    - char_talk spyder_top_jackson,post_battle_lose
+  Create Magician:
+    x: 5
+    y: 2
+    type: event
+    conditions:
+    - not char_exists spyder_top_lenny
+    actions:
+    - create_npc spyder_top_lenny,5,2
+  Talk Magician1:
+    x: 5
+    y: 1
+    type: event
+    conditions:
+    - not variable_set dojomagician:yes
+    actions:
+    - translated_dialog spyder_top_magician1
+    - add_item dojo_pass
+    - translated_dialog dojo_pass,,center,center,center
+    - set_variable dojomagician:yes
+    behav:
+    - talk spyder_top_lenny
+  Talk Barmaid:
+    x: 19
+    y: 14
+    type: event
+    actions:
+    - translated_dialog spyder_top_barmaid
+    behav:
+    - talk spyder_top_maura
+  Talk Dancer:
+    x: 19
+    y: 3
+    type: event
+    actions:
+    - translated_dialog spyder_top_dancer
+    behav:
+    - talk spyder_top_penelope
+  Talk Magician2:
+    x: 6
+    y: 1
+    type: event
+    conditions:
+    - is variable_set dojomagician:yes
+    actions:
+    - translated_dialog spyder_top_magician2
+    - translated_dialog spyder_top_magician3
+    behav:
+    - talk spyder_top_lenny
+  Teleport to Middle C:
+    x: 7
+    y: 18
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,down
+    actions:
+    - transition_teleport player,spyder_routea.tmx,5,7,0.3
+    - char_face player,down
+  Teleport to Middle D:
+    x: 10
+    y: 18
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,down
+    actions:
+    - transition_teleport player,spyder_routea.tmx,8,7,0.3
+    - char_face player,down
+  Post Talk Jackson:
+    x: 6
+    y: 15
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_top_jackson
+    actions:
+    - char_talk spyder_top_jackson,post_battle_lose
+    behav:
+    - talk spyder_top_jackson
+  Post Talk Russell:
+    x: 7
+    y: 15
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_top_russell
+    actions:
+    - char_talk spyder_top_russell,post_battle_lose
+    behav:
+    - talk spyder_top_russell
+  Post Talk Mickey:
+    x: 8
+    y: 15
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_top_mickey
+    actions:
+    - char_talk spyder_top_mickey,post_battle_lose
+    behav:
+    - talk spyder_top_mickey
+  Post Talk Ricardo:
+    x: 9
+    y: 15
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_top_ricardo
+    actions:
+    - char_talk spyder_top_ricardo,post_battle_lose
+    behav:
+    - talk spyder_top_ricardo
+  Create TM Ubuntu:
+    x: 1
+    y: 9
+    type: event
+    conditions:
+    - not char_exists spyder_mansion_tmubuntu
+    - not variable_set mansion_tmubuntu:yes
+    actions:
+    - create_npc spyder_mansion_tmubuntu,1,9
+  TM Ubuntu:
+    x: 1
+    y: 10
+    type: event
+    conditions:
+    - not variable_set mansion_tmubuntu:yes
+    actions:
+    - translated_dialog tm_ubuntu,,center,center,center
+    - add_item tm_ubuntu
+    - remove_npc spyder_mansion_tmubuntu
+    - set_variable mansion_tmubuntu:yes
+    behav:
+    - talk spyder_mansion_tmubuntu
+  Create Metal Berry:
+    x: 21
+    y: 18
+    type: event
+    conditions:
+    - not char_exists spyder_mansion_berry
+    - not variable_set mansion_berry:yes
+    actions:
+    - create_npc spyder_mansion_berry,21,18
+  Metal Berry:
+    x: 20
+    y: 18
+    type: event
+    conditions:
+    - not variable_set mansion_berry:yes
+    actions:
+    - translated_dialog metal_berry,,center,center,center
+    - add_item metal_berry
+    - remove_npc spyder_mansion_berry
+    - set_variable mansion_berry:yes
+    behav:
+    - talk spyder_mansion_berry
+  Create Potion:
+    x: 1
+    y: 2
+    type: event
+    conditions:
+    - not char_exists spyder_mansion_potion
+    - not variable_set mansion_potion:yes
+    actions:
+    - create_npc spyder_mansion_potion,1,2
+  Potion:
+    x: 0
+    y: 2
+    type: event
+    conditions:
+    - not variable_set mansion_potion:yes
+    actions:
+    - translated_dialog potion,,center,center,center
+    - add_item potion
+    - remove_npc spyder_mansion_potion
+    - set_variable mansion_potion:yes
+    behav:
+    - talk spyder_mansion_potion
+  Encounters:
+    x: 4
+    y: 0
+    type: event
+    conditions:
+    - is check_char_parameter player,moving,1
+    actions:
+    - random_encounter spyder_mansion,0.3

@@ -1,0 +1,354 @@
+events:
+  Teleport to Middle A:
+    x: 6
+    y: 19
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,up
+    actions:
+    - transition_teleport player,spyder_mansion.tmx,1,15,0.3
+    - char_face player,up
+  Teleport to Middle B:
+    x: 7
+    y: 19
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,up
+    actions:
+    - transition_teleport player,spyder_mansion.tmx,2,15,0.3
+    - char_face player,up
+  Play Music:
+    x: 0
+    y: 0
+    type: event
+    conditions:
+    - not music_playing music_jester_theme
+    actions:
+    - play_music music_jester_theme
+  Create Captain:
+    x: 3
+    y: 4
+    type: event
+    conditions:
+    - not char_exists spyder_basement_flick
+    - not variable_set captainreturns:yes
+    actions:
+    - create_npc spyder_basement_flick,3,4
+  Talk Captain:
+    x: 2
+    y: 4
+    type: event
+    actions:
+    - translated_dialog spyder_mansion_captain1
+    - set_variable foundcaptain:yes
+    behav:
+    - talk spyder_basement_flick
+  Environment:
+    x: 2
+    y: 0
+    type: event
+    conditions:
+    - not environment_is interior
+    actions:
+    - set_environment interior
+  Create Rogue:
+    x: 14
+    y: 8
+    type: event
+    conditions:
+    - not char_exists spyder_basement_garret
+    actions:
+    - create_npc spyder_basement_garret,14,8
+    - char_face spyder_basement_garret,left
+  Create Roger:
+    x: 20
+    y: 15
+    type: event
+    conditions:
+    - not char_exists spyder_basement_roger
+    actions:
+    - create_npc spyder_basement_roger,20,15
+  Create Catholi:
+    x: 13
+    y: 18
+    type: event
+    conditions:
+    - not char_exists spyder_basement_catholi
+    actions:
+    - create_npc spyder_basement_catholi,13,18
+  Create Coralli:
+    x: 21
+    y: 2
+    type: event
+    conditions:
+    - not char_exists spyder_basement_coralli
+    actions:
+    - create_npc spyder_basement_coralli,21,2
+  Create Bobby:
+    x: 6
+    y: 6
+    type: event
+    conditions:
+    - not char_exists spyder_basement_bobby
+    actions:
+    - create_npc spyder_basement_bobby,6,6
+  Talk Coralli:
+    x: 21
+    y: 3
+    height: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_basement_coralli
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_basement_coralli
+    - char_face player,spyder_basement_coralli
+    - char_talk spyder_basement_coralli,pre_battle
+    - unlock_controls
+    - add_monster tumbleworm,22,spyder_basement_coralli,5,10
+    - add_monster elofly,22,spyder_basement_coralli,5,10
+    - start_battle player,spyder_basement_coralli
+    - char_talk spyder_basement_coralli,post_battle_lose
+  Talk Bobby:
+    x: 7
+    y: 6
+    width: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_basement_bobby
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_basement_bobby
+    - char_face player,spyder_basement_bobby
+    - char_talk spyder_basement_bobby,pre_battle
+    - unlock_controls
+    - add_monster capiti,26,spyder_basement_bobby,5,10
+    - start_battle player,spyder_basement_bobby
+    - char_talk spyder_basement_bobby,post_battle_lose
+  Talk Roger:
+    x: 20
+    y: 16
+    height: 4
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_basement_roger
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_basement_roger
+    - char_face player,spyder_basement_roger
+    - char_talk spyder_basement_roger,pre_battle
+    - unlock_controls
+    - add_monster polyrock,22,spyder_basement_roger,5,10
+    - start_battle player,spyder_basement_roger
+    - char_talk spyder_basement_roger,post_battle_lose
+  Talk Catholi:
+    x: 13
+    y: 19
+    height: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_basement_catholi
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_basement_catholi
+    - char_face player,spyder_basement_catholi
+    - char_talk spyder_basement_catholi,pre_battle
+    - unlock_controls
+    - add_monster foofle,20,spyder_basement_catholi,5,10
+    - add_monster rosarin,24,spyder_basement_catholi,5,10
+    - start_battle player,spyder_basement_catholi
+    - char_talk spyder_basement_catholi,post_battle_lose
+  Create Baller:
+    x: 21
+    y: 11
+    type: event
+    conditions:
+    - not char_exists spyder_basement_josh
+    actions:
+    - create_npc spyder_basement_josh,21,11
+    - char_face spyder_basement_josh,left
+  Talk Baller:
+    x: 22
+    y: 11
+    type: event
+    actions:
+    - translated_dialog spyder_basement_baller
+    behav:
+    - talk spyder_basement_josh
+  Talk Rogue:
+    x: 15
+    y: 9
+    type: event
+    actions:
+    - translated_dialog spyder_basement_rogue
+    behav:
+    - talk spyder_basement_garret
+  Create Josephine:
+    x: 12
+    y: 20
+    type: event
+    conditions:
+    - not char_exists spyder_basement_josephine
+    actions:
+    - create_npc spyder_basement_josephine,12,20
+  Talk Josephine before:
+    x: 15
+    y: 19
+    type: event
+    conditions:
+    - not variable_set offer_josephine:yes
+    actions:
+    - translated_dialog spyder_basement_josephine1
+    - translated_dialog_choice yes:no,offer_josephine
+    behav:
+    - talk spyder_basement_josephine
+  Healed:
+    x: 15
+    y: 18
+    type: event
+    conditions:
+    - is variable_set offer_josephine:yes
+    - not variable_set healed_josephine:yes
+    actions:
+    - set_monster_health
+    - set_monster_status
+    - set_variable healed_josephine:yes
+    - lock_controls
+    - screen_transition 1
+    - wait 0.5
+    - unlock_controls
+    - translated_dialog spyder_basement_josephine2
+  Talk Josephine after:
+    x: 15
+    y: 17
+    type: event
+    conditions:
+    - is variable_set healed_josephine:yes
+    actions:
+    - translated_dialog spyder_basement_josephine2
+    behav:
+    - talk spyder_basement_josephine
+  Post Talk Bobby:
+    x: 8
+    y: 8
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_basement_bobby
+    actions:
+    - char_talk spyder_basement_bobby,post_battle_lose
+    behav:
+    - talk spyder_basement_bobby
+  Post Talk Coralli:
+    x: 20
+    y: 7
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_basement_coralli
+    actions:
+    - char_talk spyder_basement_coralli,post_battle_lose
+    behav:
+    - talk spyder_basement_coralli
+  Post Talk Catholi:
+    x: 11
+    y: 15
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_basement_catholi
+    actions:
+    - char_talk spyder_basement_catholi,post_battle_lose
+    behav:
+    - talk spyder_basement_catholi
+  Post Talk Roger:
+    x: 15
+    y: 15
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_basement_roger
+    actions:
+    - char_talk spyder_basement_roger,post_battle_lose
+    behav:
+    - talk spyder_basement_roger
+  Create TM Ice Shield:
+    x: 21
+    y: 14
+    type: event
+    conditions:
+    - not char_exists spyder_mansion_tmiceshield
+    - not variable_set mansion_tmiceshield:yes
+    actions:
+    - create_npc spyder_mansion_tmiceshield,21,14
+  TM Ice Shield:
+    x: 21
+    y: 13
+    type: event
+    conditions:
+    - not variable_set mansion_tmiceshield:yes
+    actions:
+    - translated_dialog tm_ice_shield,,center,center,center
+    - add_item tm_ice_shield
+    - remove_npc spyder_mansion_tmiceshield
+    - set_variable mansion_tmiceshield:yes
+    behav:
+    - talk spyder_mansion_tmiceshield
+  Create Grand Tuxeball:
+    x: 10
+    y: 2
+    type: event
+    conditions:
+    - not char_exists spyder_mansion_grandtux
+    - not variable_set mansion_grandtux:yes
+    actions:
+    - create_npc spyder_mansion_grandtux,10,2
+  Grand Tuxeball:
+    x: 9
+    y: 2
+    type: event
+    conditions:
+    - not variable_set mansion_grandtux:yes
+    actions:
+    - translated_dialog tuxeball_grand,,center,center,center
+    - add_item tuxeball_grand
+    - remove_npc spyder_mansion_grandtux
+    - set_variable mansion_grandtux:yes
+    behav:
+    - talk spyder_mansion_grandtux
+  Create Tea:
+    x: 2
+    y: 2
+    type: event
+    conditions:
+    - not char_exists spyder_mansion_tea
+    - not variable_set mansion_tea:yes
+    actions:
+    - create_npc spyder_mansion_tea,1,2
+  Tea:
+    x: 1
+    y: 2
+    type: event
+    conditions:
+    - not variable_set mansion_tea:yes
+    actions:
+    - translated_dialog tea,,center,center,center
+    - add_item tea
+    - remove_npc spyder_mansion_tea
+    - set_variable mansion_tea:yes
+    behav:
+    - talk spyder_mansion_tea
+  Encounters:
+    x: 4
+    y: 0
+    type: event
+    conditions:
+    - is check_char_parameter player,moving,1
+    actions:
+    - random_encounter spyder_mansion,0.3

@@ -678,6 +678,17 @@ class CombatState(CombatAnimations):
         else:
             m = None
 
+        # The resisted / weak / super-effective line explains the damage
+        # just described, so it comes before any rider text (conditions
+        # gained, stat changes and so on).
+        if result_tech.should_tackle and method.range != "special":
+            element_damage_key = config_combat.multiplier_map.get(
+                result_tech.element_multiplier
+            )
+            if element_damage_key:
+                element_text = T.translate(element_damage_key)
+                m = f"{m}\n{element_text}" if m else element_text
+
         if result_tech.extras:
             extra_tmpls = [T.translate(extra) for extra in result_tech.extras]
             tmpl = "\n".join(extra_tmpls)
@@ -714,17 +725,6 @@ class CombatState(CombatAnimations):
             self.combat_session.enqueue_damage(
                 user, target, result_tech.damage
             )
-
-            if method.range != "special":
-                element_damage_key = config_combat.multiplier_map.get(
-                    result_tech.element_multiplier
-                )
-                if element_damage_key:
-                    m = T.translate(element_damage_key)
-                    message += "\n" + m
-                    action_time += self.text_anim.compute_text_anim_time(
-                        message
-                    )
 
             plague = user.plague.get_most_severe_plague_slug()
             if plague:

@@ -25,12 +25,12 @@ LAYOUT_COORDINATES:
     # It rests 2 nominal px from the right edge of the screen: the panel is
     # 102 px wide and the screen is 256, so x = 256 - 2 - 102.
     hud0: [152, 37, 110, 50]
-    monster_status_icon: [160, 77, 9, 9]         # status icon for single battle
-    monster_status_icon_slot_0: [165, 74, 9, 9] # status icon for first monster in 2 vs 2 setup
+    monster_status_icon: [158, 77, 9, 9]         # status icon for single battle
+    monster_status_icon_slot_0: [163, 74, 9, 9] # status icon for first monster in 2 vs 2 setup
     # HUD position for the second monster in a 2 vs 2 setup,
     # keeping its -16 nominal px stagger from the first
     hud1: [136, 59, 110, 50]
-    monster_status_icon_slot_1: [149, 96, 9, 9] # status icon for second monster in 2 vs 2 setup
+    monster_status_icon_slot_1: [147, 96, 9, 9] # status icon for second monster in 2 vs 2 setup
     # Tuxeball icon strip (left side, shows number of available monsters)
     party: [145, 57, 110, 50] # placed just below the HUD region
     # Monster box image position for single monster
@@ -69,10 +69,10 @@ LAYOUT_COORDINATES:
     home1: [170, 18, 96, 70]
     hud: [18, 0, 85, 30]
     hud0: [18, -4, 85, 30]
-    monster_status_icon: [11, 14, 9, 9]  # aligned with the hp bar, as the slots below
-    monster_status_icon_slot_0: [11, 13, 9, 9]
+    monster_status_icon: [9, 14, 9, 9]  # aligned with the hp bar, as the slots below
+    monster_status_icon_slot_0: [9, 13, 9, 9]
     hud1: [34, 18, 85, 30]
-    monster_status_icon_slot_1: [27, 35, 9, 9]
+    monster_status_icon_slot_1: [25, 35, 9, 9]
     party: [18, 12, 85, 30]
     monster_box_home: [188, 64, 2, 2]
     monster_box_home0: [158, 68, 2, 2]

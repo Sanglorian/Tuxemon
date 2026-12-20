@@ -1,0 +1,773 @@
+events:
+  Teleport to City Park A:
+    x: 10
+    y: 0
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,up
+    actions:
+    - transition_teleport player,spyder_citypark.tmx,10,39,0.3
+    - char_face player,up
+  Teleport to Cotton Town A:
+    x: 0
+    y: 8
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,left
+    actions:
+    - transition_teleport player,spyder_cotton_town.tmx,39,28,0.3
+    - char_face player,left
+  Teleport to Cotton Town B:
+    x: 0
+    y: 9
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,left
+    actions:
+    - transition_teleport player,spyder_cotton_town.tmx,39,29,0.3
+    - char_face player,left
+  Teleport to City Park B:
+    x: 11
+    y: 0
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,up
+    actions:
+    - transition_teleport player,spyder_citypark.tmx,11,39,0.3
+    - char_face player,up
+  'Sign: City Park':
+    x: 9
+    y: 2
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    actions:
+    - translated_dialog here_to_north
+  'Sign: Column 1':
+    x: 11
+    y: 7
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    actions:
+    - translated_dialog spyder_column1_sign
+  'Sign: Column 2':
+    x: 15
+    y: 5
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    actions:
+    - translated_dialog spyder_column2_sign
+  random battle:
+    x: 10
+    y: 12
+    height: 3
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle2:
+    x: 8
+    y: 11
+    width: 2
+    height: 3
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle3:
+    x: 11
+    y: 13
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle4:
+    x: 7
+    y: 12
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle8:
+    x: 32
+    y: 2
+    width: 3
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle9:
+    x: 34
+    y: 13
+    width: 2
+    height: 5
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle10:
+    x: 35
+    y: 12
+    width: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle11:
+    x: 36
+    y: 14
+    width: 2
+    height: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle12:
+    x: 16
+    y: 10
+    width: 2
+    height: 3
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle13:
+    x: 18
+    y: 9
+    height: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle14:
+    x: 21
+    y: 12
+    height: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle15:
+    x: 18
+    y: 13
+    width: 3
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle16:
+    x: 20
+    y: 11
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle17:
+    x: 17
+    y: 9
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle18:
+    x: 14
+    y: 11
+    width: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle19:
+    x: 33
+    y: 3
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle22:
+    x: 29
+    y: 11
+    width: 6
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle23:
+    x: 28
+    y: 10
+    width: 3
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle24:
+    x: 2
+    y: 7
+    width: 2
+    height: 3
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle25:
+    x: 4
+    y: 8
+    height: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle26:
+    x: 5
+    y: 9
+    height: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle27:
+    x: 7
+    y: 8
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle28:
+    x: 1
+    y: 8
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle29:
+    x: 6
+    y: 7
+    width: 4
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle30:
+    x: 8
+    y: 8
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle31:
+    x: 9
+    y: 6
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle32:
+    x: 33
+    y: 16
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle33:
+    x: 36
+    y: 16
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  Billie encounter:
+    x: 1
+    y: 8
+    height: 2
+    type: event
+    conditions:
+    - not variable_set route2billie:yes
+    - not char_exists spyder_billie
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - char_stop player
+    - set_variable route2billiefought:no
+    - lock_controls
+    - create_npc spyder_billie,3,15
+    - pathfind spyder_billie,1,10
+    - unlock_controls
+    - char_face player,down
+    - char_face spyder_billie,up
+    - translated_dialog spyder_route2_billie1
+    - add_monster billie_choice,6,spyder_billie,5,10
+    - set_monster_attribute add_monster,gender,male
+    - add_monster eyenemy,6,spyder_billie,5,10
+    - set_monster_attribute add_monster,gender,female
+    - add_monster cardiling,3,spyder_billie,5,10
+    - set_monster_attribute add_monster,gender,female
+    - start_battle player,spyder_billie
+    - set_variable route2billiefought:yes
+  Billie encounter - Win:
+    x: 1
+    y: 8
+    type: event
+    conditions:
+    - is variable_set route2billiefought:yes
+    - is variable_set battle_last_result:won
+    - is char_exists spyder_billie
+    - not variable_set route2billie:yes
+    actions:
+    - set_variable route2billie:yes
+    - set_variable route2billiefought:no
+    - char_stop player
+    - lock_controls
+    - translated_dialog spyder_route2_billie2
+    - pathfind spyder_billie,3,15
+    - remove_npc spyder_billie
+    - unlock_controls
+    - autosave
+  'Sign: Route 2':
+    x: 1
+    y: 7
+    type: event
+    conditions:
+    - is char_facing_tile player
+    - is button_pressed INTERACT
+    actions:
+    - translated_dialog welcome_location_route
+  Create Roddick:
+    x: 12
+    y: 2
+    type: event
+    conditions:
+    - not char_exists spyder_route2_roddick
+    actions:
+    - create_npc spyder_route2_roddick,5,3
+  Create Marion:
+    x: 13
+    y: 2
+    type: event
+    conditions:
+    - not char_exists spyder_route2_marion
+    actions:
+    - create_npc spyder_route2_marion,22,9
+  Create Graf:
+    x: 14
+    y: 2
+    type: event
+    conditions:
+    - not char_exists spyder_route2_graf
+    actions:
+    - create_npc spyder_route2_graf,29,3
+  Talk roddick:
+    x: 12
+    y: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_route2_roddick
+    actions:
+    - char_talk spyder_route2_roddick,pre_battle
+    - add_monster spighter,8,spyder_route2_roddick,5,10
+    - start_battle player,spyder_route2_roddick
+    - char_talk spyder_route2_roddick,post_battle_lose
+    behav:
+    - talk spyder_route2_roddick
+  Talk marion:
+    x: 13
+    y: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_route2_marion
+    actions:
+    - char_talk spyder_route2_marion,pre_battle
+    - add_monster aardorn,7,spyder_route2_marion,5,10
+    - add_monster aardorn,7,spyder_route2_marion,5,10
+    - start_battle player,spyder_route2_marion
+    - char_talk spyder_route2_marion,post_battle_lose
+    behav:
+    - talk spyder_route2_marion
+  Talk graf:
+    x: 14
+    y: 3
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_route2_graf
+    actions:
+    - char_talk spyder_route2_graf,pre_battle
+    - add_monster cardiling,7,spyder_route2_graf,5,10
+    - add_monster cataspike,5,spyder_route2_graf,5,10
+    - add_monster cataspike,5,spyder_route2_graf,5,10
+    - start_battle player,spyder_route2_graf
+    - char_talk spyder_route2_graf,post_battle_lose
+    behav:
+    - talk spyder_route2_graf
+  Route Music:
+    x: 0
+    y: 0
+    type: event
+    conditions:
+    - not music_playing music_the_wild_places
+    actions:
+    - play_music music_the_wild_places
+  random battle38:
+    x: 22
+    y: 14
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  Environment Day:
+    x: 1
+    y: 0
+    type: event
+    conditions:
+    - not time_is stage_of_day,equals,night
+    - not environment_is grass
+    actions:
+    - set_environment grass
+  Environment Night:
+    x: 2
+    y: 0
+    type: event
+    conditions:
+    - is time_is stage_of_day,equals,night
+    - not environment_is night_grass
+    actions:
+    - set_environment night_grass
+  Spotted by roddick:
+    x: 5
+    y: 4
+    height: 5
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_route2_roddick
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_route2_roddick
+    - char_face player,spyder_route2_roddick
+    - char_talk spyder_route2_roddick,pre_battle
+    - unlock_controls
+    - add_monster spighter,8,spyder_route2_roddick,5,10
+    - start_battle player,spyder_route2_roddick
+    - char_talk spyder_route2_roddick,post_battle_lose
+  Spotted by marion:
+    x: 22
+    y: 10
+    height: 4
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_route2_marion
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_route2_marion
+    - char_face player,spyder_route2_marion
+    - char_talk spyder_route2_marion,pre_battle
+    - unlock_controls
+    - add_monster aardorn,7,spyder_route2_marion,5,10
+    - add_monster aardorn,7,spyder_route2_marion,5,10
+    - start_battle player,spyder_route2_marion
+    - char_talk spyder_route2_marion,post_battle_lose
+  Spotted by graf:
+    x: 29
+    y: 4
+    height: 5
+    type: event
+    conditions:
+    - not battle_outcome player,won,spyder_route2_graf
+    - is char_at player
+    - not char_defeated player
+    actions:
+    - lock_controls
+    - pathfind_to_char player,spyder_route2_graf
+    - char_face player,spyder_route2_graf
+    - char_talk spyder_route2_graf,pre_battle
+    - unlock_controls
+    - add_monster cardiling,7,spyder_route2_graf,5,10
+    - add_monster cataspike,5,spyder_route2_graf,5,10
+    - add_monster cataspike,5,spyder_route2_graf,5,10
+    - start_battle player,spyder_route2_graf
+    - char_talk spyder_route2_graf,post_battle_lose
+  random battle35:
+    x: 32
+    y: 8
+    width: 7
+    height: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle34:
+    x: 32
+    y: 5
+    width: 3
+    height: 3
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  Teleport to Brideswood B:
+    x: 37
+    y: 19
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,down
+    actions:
+    - transition_teleport player,spyder_brideswood.tmx,37,0,0.3
+    - char_face player,down
+  Teleport to Brideswood A:
+    x: 36
+    y: 19
+    type: event
+    conditions:
+    - is char_at player
+    - is char_facing player,down
+    actions:
+    - transition_teleport player,spyder_brideswood.tmx,36,0,0.3
+    - char_face player,down
+  random battle36:
+    x: 13
+    y: 16
+    width: 10
+    height: 2
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  random battle37:
+    x: 15
+    y: 15
+    width: 6
+    type: event
+    conditions:
+    - is char_at player
+    - is char_moved player
+    actions:
+    - random_encounter spyder_route2,11
+    - play_map_animation grass,0.1,noloop,player
+  Post Talk roddick:
+    x: 12
+    y: 1
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_route2_roddick
+    actions:
+    - char_talk spyder_route2_roddick,post_battle_lose
+    behav:
+    - talk spyder_route2_roddick
+  Post Talk marion:
+    x: 13
+    y: 1
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_route2_marion
+    actions:
+    - char_talk spyder_route2_marion,post_battle_lose
+    behav:
+    - talk spyder_route2_marion
+  Post Talk graf:
+    x: 14
+    y: 1
+    type: event
+    conditions:
+    - is battle_outcome player,won,spyder_route2_graf
+    actions:
+    - char_talk spyder_route2_graf,post_battle_lose
+    behav:
+    - talk spyder_route2_graf
+  Track route2:
+    x: 0
+    y: 0
+    width: 40
+    height: 20
+    type: event
+    conditions:
+    - is char_at player
+    - not tracker player,route2
+    actions:
+    - add_tracker player,route2
+  Create Item Tuxeball:
+    type: event
+    conditions:
+    - not char_exists spyder_route2_box1
+    - not variable_set route2_item_tuxeball:yes
+    actions:
+    - create_npc spyder_route2_box1,2,2
+  Item Tuxeball:
+    type: event
+    actions:
+    - translated_dialog tuxeball,,center,center,center
+    - add_item tuxeball
+    - remove_npc spyder_route2_box1
+    - set_variable route2_item_tuxeball:yes
+    behav:
+    - talk spyder_route2_box1
+  Create Item Potion:
+    type: event
+    conditions:
+    - not char_exists spyder_route2_box2
+    - not variable_set route2_item_potion:yes
+    actions:
+    - create_npc spyder_route2_box2,37,3
+  Item Potion:
+    type: event
+    actions:
+    - translated_dialog potion,,center,center,center
+    - add_item potion
+    - remove_npc spyder_route2_box2
+    - set_variable route2_item_potion:yes
+    behav:
+    - talk spyder_route2_box2
+  Create Item Tea:
+    type: event
+    conditions:
+    - not char_exists spyder_route2_box3
+    - not variable_set route2_item_tea:yes
+    actions:
+    - create_npc spyder_route2_box3,23,7
+  Item Tea:
+    type: event
+    actions:
+    - translated_dialog tea,,center,center,center
+    - add_item tea
+    - remove_npc spyder_route2_box3
+    - set_variable route2_item_tea:yes
+    behav:
+    - talk spyder_route2_box3
+  Create Item Tuxeball 2:
+    type: event
+    conditions:
+    - not char_exists spyder_route2_box4
+    - not variable_set route2_item_tuxeball2:yes
+    actions:
+    - create_npc spyder_route2_box4,26,12
+  Item Tuxeball 2:
+    type: event
+    actions:
+    - translated_dialog tuxeball,,center,center,center
+    - add_item tuxeball
+    - remove_npc spyder_route2_box4
+    - set_variable route2_item_tuxeball2:yes
+    behav:
+    - talk spyder_route2_box4
+  Create Item Cureall:
+    type: event
+    conditions:
+    - not char_exists spyder_route2_box5
+    - not variable_set route2_item_cureall:yes
+    actions:
+    - create_npc spyder_route2_box5,12,16
+  Item Cureall:
+    type: event
+    actions:
+    - translated_dialog cureall,,center,center,center
+    - add_item cureall
+    - remove_npc spyder_route2_box5
+    - set_variable route2_item_cureall:yes
+    behav:
+    - talk spyder_route2_box5

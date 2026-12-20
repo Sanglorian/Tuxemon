@@ -185,3 +185,24 @@ def test_none_values(manager):
     manager.player.set("flag", None)
     cond = GameCondition(key="flag", value=None)
     assert manager.check_conditions([cond])
+
+
+def test_set_changes_type_of_equal_value(manager):
+    # 1.0 == 1, but re-setting a float as an int must still store the int
+    # (format_variable relies on this to turn 1.0 into 1 for display).
+    manager.player.set("points", 1.0)
+    manager.clear_all_dirty()
+    manager.player.set("points", 1)
+    assert type(manager.player.get("points")) is int
+    assert manager.is_any_dirty()
+
+
+def test_set_same_value_and_type_not_dirty(manager):
+    manager.clear_all_dirty()
+    manager.player.set("hp", 10)
+    assert not manager.is_any_dirty()
+
+
+def test_set_new_key_to_none(manager):
+    manager.player.set("flag", None)
+    assert manager.player.has("flag")

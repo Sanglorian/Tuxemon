@@ -25,7 +25,15 @@ class ScopeVariablesManager:
         return self._variables.get(key, default)
 
     def set(self, key: str, value: Any) -> None:
-        if self._variables.get(key) != value:
+        # Compare types as well as values: 1 == 1.0 in Python, so without the
+        # type check re-setting a float as an int (e.g. format_variable) would
+        # be ignored. The membership check lets a new key be set to None.
+        current = self._variables.get(key)
+        if (
+            key not in self._variables
+            or current != value
+            or type(current) is not type(value)
+        ):
             self._variables[key] = value
             self._dirty = True
 

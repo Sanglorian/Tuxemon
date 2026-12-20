@@ -1153,6 +1153,41 @@ msgid "tm_avalanche_description"
 msgstr ""
 "Technique Manual that teaches the Avalanche technique."
 
+msgid "tm_egg_smash"
+msgstr "TM: Egg Smash"
+
+msgid "tm_egg_smash_description"
+msgstr ""
+"Technique Manual that teaches the Egg Smash technique."
+
+msgid "tm_healing_herb"
+msgstr "TM: Healing Herb"
+
+msgid "tm_healing_herb_description"
+msgstr ""
+"Technique Manual that teaches the Healing Herb technique."
+
+msgid "tm_blood_bond"
+msgstr "TM: Blood Bond"
+
+msgid "tm_blood_bond_description"
+msgstr ""
+"Technique Manual that teaches the Blood Bond technique."
+
+msgid "tm_sleep_bomb"
+msgstr "TM: Sleep Bomb"
+
+msgid "tm_sleep_bomb_description"
+msgstr ""
+"Technique Manual that teaches the Sleep Bomb technique."
+
+msgid "tm_mudslide"
+msgstr "TM: Mudslide"
+
+msgid "tm_mudslide_description"
+msgstr ""
+"Technique Manual that teaches the Mudslide technique."
+
 msgid "tm_acid"
 msgstr "TM: Acid"
 
@@ -12670,6 +12705,9 @@ msgstr ""
 "You should be good as new now!\n"
 "Just take it easy for a bit and you'll be back to your old self in no time."
 
+msgid "spyder_citypark_nurse_empty"
+msgstr "Sorry, I'm all out of supplies."
+
 msgid "spyder_output_nurse2"
 msgstr ""
 "All better! I'm glad I could help. You were looking a bit rough there for a "
@@ -12762,6 +12800,15 @@ msgstr ""
 "I've seen a lot of changes over the years, but this one feels different.\n"
 " I've worked with some great people who've left because of the new direction the museum is taking.\n"
 " It's hard to see the place I love changing in ways that don't feel right to me."
+
+msgid "spyder_museum_oldman1"
+msgstr ""
+"Monsters learn new techniques naturally, but sometimes it's useful to give them a bit of extra training. \n"
+" A TM, or technique manual, can teach a new technique, but it has to be one that suits the monster. \n"
+" Tell me, which is your favorite monster?"
+
+msgid "spyder_museum_oldman2"
+msgstr "Remember, a technique manual only works if the technique suits the monster."
 
 msgid "spyder_museum_historian1"
 msgstr ""
@@ -16351,6 +16398,9 @@ msgstr "Gigachad"
 msgid "spyder_leathergym_virgin"
 msgstr "Virgin"
 
+msgid "spyder_leathergym_punter"
+msgstr "Lucky"
+
 msgid "spyder_cottonartshop_phoenix"
 msgstr "Phoenix"
 
@@ -16886,9 +16936,8 @@ msgstr ""
 msgid "spyder_opal_plaque"
 msgstr ""
 "Opals show flashes of colored light. \n"
-" They form in fissues and dips in rock when water evaporates leaving behind silica. \n"
-" Tuxemon that eat opals benefit from its magical warding are better able\n"
-"to escape magical distant attacks like blasts, sprays and rays."
+" They form in fissures and dips in rock when water evaporates, leaving behind silica. \n"
+" Tuxemon that eat opals benefit from their magical warding, and are better able to escape distant magical attacks like blasts, sprays and rays."
 
 msgid "spyder_emerald_plaque"
 msgstr ""
@@ -18041,9 +18090,38 @@ msgstr ""
 "I love knocking on the door, screaming and running away while someone is "
 "using the restroom!"
 
+msgid "spyder_leathergym_punter1"
+msgstr ""
+"It's the ultimate showdown! The gym's co-owners are facing off ... again. "
+"My money's on Chad, no wait, Brad. No, Chad. Tell you what, let's make it "
+"interesting - if you can guess who wins the next bout, I'll give you a "
+"prize."
+
+msgid "spyder_leathergym_punter_declined"
+msgstr "Part of being a good trainer is reading your opponent."
+
+msgid "spyder_leathergym_punter_pending"
+msgstr "I wonder what Brad and Chad are waiting for?"
+
+msgid "spyder_leathergym_punter_win"
+msgstr ""
+"Well, you called it. Here's a little guy I caught pilfering the gym "
+"equipment. He might have gotten away if he hadn't grabbed half a dozen "
+"dumbbells!"
+
+msgid "spyder_leathergym_punter_lose"
+msgstr ""
+"Yeah, this bout was a real nail-biter. There's bound to be another soon, I "
+"wonder if you can do any better."
+
+msgid "spyder_leathergym_punter_done"
+msgstr ""
+"Won't be long until Chad and Brad square off again. This is how they work "
+"out all their management disputes."
+
 msgid "spyder_leathershaft2_dude"
 msgstr ""
-"Shaft is is one of the largest mining companies in the region,\n"
+"Shaft is one of the largest mining companies in the region,\n"
 "especially those that contribute to the communities."
 
 msgid "spyder_leathershaft2_achievement"
@@ -18057,7 +18135,7 @@ msgstr "Shaft promotional video on TuxTube."
 
 msgid "spyder_leathershaft2_papers"
 msgstr ""
-"This leaflet from the Shaft aims to gain the trust of the Fondent's people."
+"This leaflet from Shaft aims to gain the trust of the Fondent's people."
 
 msgid "spyder_leathershaft2_skeptic"
 msgstr ""

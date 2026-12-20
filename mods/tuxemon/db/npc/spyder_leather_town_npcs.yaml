@@ -68,6 +68,16 @@
     sprite_name: goth
     combat_sheet: adventurer
     slug: goth
+- slug: spyder_leathergym_punter
+  speech:
+    profile:
+      default: {}
+  combat: {}
+  audio: {}
+  template:
+    sprite_name: goth
+    combat_sheet: adventurer
+    slug: goth
 - slug: spyder_leather_eula
   speech:
     profile:
@@ -188,6 +198,16 @@
     sprite_name: professor_brown
     combat_sheet: professor
     slug: professor
+- slug: spyder_leathermuseum_oldman
+  speech:
+    profile:
+      default: {}
+  combat: {}
+  audio: {}
+  template:
+    sprite_name: monk
+    combat_sheet: monk
+    slug: monk
 - slug: spyder_leathermuseum_security
   speech:
     profile:

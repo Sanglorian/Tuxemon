@@ -53,6 +53,8 @@ HUD_LAYER = 100
 # finished travelling there.
 HUD_SLIDE_DELAY = 1.3
 HUD_SLIDE_DURATION = 2.0
+# Seconds an HP bar takes to move to a monster's new HP.
+HP_BAR_TIME = 0.7
 
 
 def toggle_visible(sprite: Sprite) -> None:
@@ -312,19 +314,27 @@ class CombatAnimations(Menu[None], ABC):
         # just want the end of the animation, not the entire thing
         ani._elapsed = 0.735
 
-    def animate_hp(self, monster: Monster) -> None:
+    def animate_hp(self, monster: Monster) -> float:
+        """
+        Move a monster's HP bar to its HP.
+
+        Returns:
+            How long the bar takes to get there: 0 if it is there already.
+        """
         hp_bar = self.bars.get_hp_bar(monster)
+        moves = hp_bar.value != monster.hp_ratio
 
         ani = Animation(
             hp_bar,
             value=monster.hp_ratio,
-            duration=0.7,
+            duration=HP_BAR_TIME,
             transition="out_quint",
         )
 
         ani.schedule(self.refresh_ui, ScheduleType.ON_UPDATE)
         ani.schedule(self.refresh_ui, ScheduleType.ON_FINISH)
         self.animations.add(ani)
+        return HP_BAR_TIME if moves else 0.0
 
     def animate_exp(self, monster: Monster) -> None:
         exp_bar = self.bars.get_exp_bar(monster)

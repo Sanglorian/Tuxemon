@@ -251,7 +251,7 @@ class MainCombatMenuState(BarGridMenu[MenuGameObj], PopUpMenu[MenuGameObj]):
         message = status.name.lower() if status else ""
         if not run.validate_monster(self.session, self.monster):
             params = {
-                "monster": self.monster.name.upper(),
+                "monster": self.monster.name,
                 "status": message,
             }
             msg = T.format("combat_player_run_status", params)
@@ -293,7 +293,7 @@ class MainCombatMenuState(BarGridMenu[MenuGameObj], PopUpMenu[MenuGameObj]):
 
             if not swap.validate_monster(self.session, self.monster):
                 params = {
-                    "monster": self.monster.name.upper(),
+                    "monster": self.monster.name,
                     "status": message,
                 }
                 msg = T.format("combat_player_swap_status", params)
@@ -462,13 +462,13 @@ class MainCombatMenuState(BarGridMenu[MenuGameObj], PopUpMenu[MenuGameObj]):
 
             # Check if the technique can be used on the target
             if not technique.validate_monster(self.session, target):
-                params = {"name": technique.name.upper()}
+                params = {"name": technique.name}
                 msg = T.format("cannot_use_tech_monster", params)
                 open_dialog(self.client, [msg], dialog_speed="max")
                 return
 
             if technique.has_effect("damage") and target == self.monster:
-                params = {"name": technique.name.upper()}
+                params = {"name": technique.name}
                 msg = T.format("combat_target_itself", params)
                 open_dialog(self.client, [msg], dialog_speed="max")
                 return

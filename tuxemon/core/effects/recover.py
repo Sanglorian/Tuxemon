@@ -61,7 +61,7 @@ class RecoverEffect(CoreEffect):
             # avoid "overcome" hp bar
             if host.current_hp > host.hp:
                 host.current_hp = host.hp
-            params = {"target": host.name.upper()}
+            params = {"target": host.name}
             extra = [T.format("combat_state_recover_failure", params)]
 
         return StatusEffectResult(

@@ -58,7 +58,7 @@ class NoddingOffEffect(CoreEffect):
             and status.nr_turn > 1
             and self.wake_up(status)
         ):
-            params = {"target": host.name.upper()}
+            params = {"target": host.name}
             extra = [T.format("combat_state_dozing_end", params)]
             host.status.clear_status(session)
         return StatusEffectResult(

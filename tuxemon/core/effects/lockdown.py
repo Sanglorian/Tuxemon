@@ -40,6 +40,6 @@ class LockdownEffect(CoreEffect):
         extra: list[str] = []
         host = status.host
         if status.has_phase(EffectPhase.ENQUEUE_ITEM):
-            params = {"target": host.name.upper()}
+            params = {"target": host.name}
             extra = [T.format("combat_state_lockdown_item", params)]
         return StatusEffectResult(name=status.name, success=True, extras=extra)

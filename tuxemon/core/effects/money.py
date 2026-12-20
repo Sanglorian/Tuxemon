@@ -53,7 +53,7 @@ class MoneyEffect(CoreEffect):
             _give_money(session, player, amount)
             formatter = CurrencyFormatter()
             formatted_amount = formatter.format(amount)
-            params = {"name": user.name.upper(), "gold": formatted_amount}
+            params = {"name": user.name, "gold": formatted_amount}
             extra = [T.format("combat_state_gold", params)]
         else:
             user.current_hp = max(0, user.current_hp - damage)

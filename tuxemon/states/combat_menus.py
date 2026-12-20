@@ -41,8 +41,8 @@ from tuxemon.ui.combat_bar import (
     STAT_LABEL_COLOR,
     TECHNIQUE_COLUMNS,
     UNAVAILABLE_COLOR,
-    arbata_font,
     bar_cells,
+    bar_font,
     make_bar_text_area,
     minimal_font,
 )
@@ -106,7 +106,7 @@ class BarGridMenu(Menu[ItemT]):
 
     def setup_resources(self) -> None:
         super().setup_resources()
-        self.label_font: Font = arbata_font(self.client.config.locale)
+        self.label_font: Font = bar_font(self.client.config.locale)
         self.label_cap_row = cap_offset(self.label_font)
 
     def render_label(

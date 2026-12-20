@@ -19,7 +19,7 @@ from pygame.rect import Rect
 from tuxemon.constants.asset_loader import fetch_asset
 from tuxemon.graphics import ColorLike
 from tuxemon.platform.const.graphics import FONT_SIZE_ARBATA, FONT_SIZE_BIGGEST
-from tuxemon.ui.pixel_text import PixelTextArea
+from tuxemon.ui.pixel_text import LetterSpacedFont, PixelTextArea
 
 if TYPE_CHECKING:
     from tuxemon.config import LocaleConfig
@@ -47,6 +47,10 @@ ACTION_COLUMNS = (167, 208)
 # The technique menu's two columns of names, across the whole bar.
 TECHNIQUE_COLUMNS = (14, 136)
 
+# Extra px between the letters of the bar's text, so each letter's drop
+# shadow doesn't run into the next letter.
+BAR_LETTER_SPACING = 1
+
 # Gap between the cursor's right edge and its label.
 CURSOR_GAP = 1
 # The cursor's top sits this far above its label's capitals.
@@ -70,6 +74,15 @@ def arbata_font(locale: LocaleConfig) -> Font:
     return Font(fetch_asset("font", locale.arbata_font_file), FONT_SIZE_ARBATA)
 
 
+def bar_font(locale: LocaleConfig) -> Font:
+    """Arbata at its design size, with the bar's letter spacing."""
+    return LetterSpacedFont(
+        fetch_asset("font", locale.arbata_font_file),
+        FONT_SIZE_ARBATA,
+        letter_spacing=BAR_LETTER_SPACING,
+    )
+
+
 def minimal_font(locale: LocaleConfig) -> Font:
     """Minimal3x5 at its design size, for drawing at nominal size."""
     return Font(
@@ -84,7 +97,7 @@ def make_bar_text_area(
 ) -> PixelTextArea:
     """A text area over the whole bar, typing on the bar's two rows."""
     return PixelTextArea(
-        font=arbata_font(locale),
+        font=bar_font(locale),
         font_color=font_color,
         rect=Rect(scaling.scale_tuple(BAR_RECT)),
         scaling=scaling,

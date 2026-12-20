@@ -263,7 +263,7 @@ class CombatState(CombatAnimations):
         if overlay_open and self.text_anim.is_waiting_for_input():
             # The pop-up waits for the player itself: closing it is the
             # press that moves the battle on.
-            self.text_anim.skip()
+            self.dismiss_line()
         self.text_anim.update_text_animation(
             dt,
             typing=self.dialog.is_busy(),
@@ -281,11 +281,25 @@ class CombatState(CombatAnimations):
             and (
                 self.dialog.advance_page()
                 or self.dialog.finish_typing()
-                or self.text_anim.skip()
+                or self.dismiss_line()
             )
         ):
             return None
         return super().process_event(event)
+
+    def dismiss_line(self) -> bool:
+        """Move on from the line on screen, at the player's word.
+
+        The box is cleared too: the next line may be a while coming (a
+        monster being sent out, say), and the old one shouldn't linger
+        until then as if it still needed reading.
+
+        Returns True if there was a line to move on from.
+        """
+        if not self.text_anim.skip():
+            return False
+        self.text_area.text = ""
+        return True
 
     def transition_phase(self, phase: CombatPhase) -> None:
         """

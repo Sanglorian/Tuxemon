@@ -12880,6 +12880,9 @@ msgstr ""
 "The fishing's good in Flower City - but who wants to walk that far? \n"
 " Here, you can have my Fishing Rod."
 
+msgid "spyder_route3_wanda3"
+msgstr "The fishing's good in Flower City - but who wants to walk that far?"
+
 msgid "spyder_papertown_danteresting"
 msgstr ""
 "I'm working, boss, I'm working! \n"

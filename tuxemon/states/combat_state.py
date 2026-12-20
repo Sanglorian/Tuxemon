@@ -1532,7 +1532,10 @@ class CombatState(CombatAnimations):
                 partial(self.sprites.add, animation, layer=50),
                 interval=start_delay,
             )
-            safe_action_time = max(
-                action_time, animation.animation.duration + start_delay
-            )
-            self.task(animation.kill, interval=safe_action_time)
+            # The battle waits for this, so an animation that plays once
+            # goes as soon as it ends; one that loops is given the line's
+            # reading time, as before.
+            ends_at = animation.animation.duration + start_delay
+            if method.visuals.loop != 0:
+                ends_at = max(action_time, ends_at)
+            self.task(animation.kill, interval=ends_at)

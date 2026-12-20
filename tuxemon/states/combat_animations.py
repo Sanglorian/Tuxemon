@@ -178,7 +178,8 @@ class CombatAnimations(Menu[None], ABC):
             self.task(partial(self.animate_trainer_leave, player), interval=3)
 
     def blink(self, sprite: Sprite) -> None:
-        self.task(partial(toggle_visible, sprite), interval=0.20, times=8)
+        # Two flashes: the battle waits for them to finish.
+        self.task(partial(toggle_visible, sprite), interval=0.20, times=4)
 
     def animate_trainer_leave(self, trainer: NPC | Monster) -> None:
         """Animate the trainer leaving the screen."""

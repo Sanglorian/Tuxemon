@@ -7,7 +7,6 @@ from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from pygame import SRCALPHA
-from pygame.font import Font
 from pygame.rect import Rect
 from pygame.surface import Surface
 
@@ -20,7 +19,10 @@ from tuxemon.platform.const.graphics import FONT_SIZE_ARBATA
 from tuxemon.platform.events import PlayerInput
 from tuxemon.sprite import Sprite
 from tuxemon.ui.draw import break_text_into_lines, get_font_height
-from tuxemon.ui.pixel_text_renderer import PixelShadowTextRenderer
+from tuxemon.ui.pixel_text_renderer import (
+    LetterSpacedFont,
+    PixelShadowTextRenderer,
+)
 from tuxemon.ui.text import TextArea
 from tuxemon.ui.text_alignment import HorizontalAlignment, VerticalAlignment
 
@@ -35,6 +37,8 @@ logger = logging.getLogger(__name__)
 # the left and right of the box's inside, with the first line's capitals
 # 2 px below its top. Arbata's capitals start 4 px into its line box.
 DIALOG_LINE_HEIGHT = 11
+# Extra nominal px between letters of the pixel font.
+DIALOG_LETTER_SPACING = 1
 DIALOG_TEXT_INSET = 2
 DIALOG_CAP_TOP = 2
 ARBATA_CAP_TOP = 4
@@ -113,9 +117,12 @@ class DialogState(PopUpMenu[None]):
         )
         text_font = self.font
         if self.pixel_text:
-            text_font = Font(
+            # 1 px between letters on top of Arbata's own, so each
+            # letter's shadow doesn't run into the next letter.
+            text_font = LetterSpacedFont(
                 fetch_asset("font", locale.arbata_font_file),
                 scaling.scale_int(FONT_SIZE_ARBATA),
+                letter_spacing=scaling.scale_int(DIALOG_LETTER_SPACING),
             )
             line_spacing += scaling.scale_int(
                 DIALOG_LINE_HEIGHT

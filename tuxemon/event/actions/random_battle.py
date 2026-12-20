@@ -17,6 +17,7 @@ from tuxemon.database.rules import config_monster
 from tuxemon.database.runtime import db
 from tuxemon.db import MonsterModel, NpcModel
 from tuxemon.event.eventaction import EventAction
+from tuxemon.event.utils import technique_prompt_pending
 from tuxemon.monster.monster import Monster
 from tuxemon.platform.const.sizes import PARTY_LIMIT
 from tuxemon.session import Session
@@ -143,6 +144,10 @@ class RandomBattleAction(EventAction):
             "CombatState" not in client.active_state_names
             and not client.has_queued_state("CombatState")
         ):
+            # Let the player forget a technique learned in battle before
+            # the rest of this event (e.g. end-of-battle dialogue) runs.
+            if technique_prompt_pending(session, self):
+                return
             self.stop()
 
     def cleanup(self, session: Session) -> None:

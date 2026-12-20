@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.1" orientation="orthogonal" renderorder="right-down" compressionlevel="0" width="20" height="40" tilewidth="16" tileheight="16" infinite="0" nextlayerid="7" nextobjectid="371">
+<map version="1.10" tiledversion="1.12.1" orientation="orthogonal" renderorder="right-down" compressionlevel="0" width="20" height="40" tilewidth="16" tileheight="16" infinite="0" nextlayerid="7" nextobjectid="372">
  <properties>
   <property name="east" value="route6"/>
   <property name="edges" value="clamped"/>
@@ -254,6 +254,7 @@
    <properties>
     <property name="act1" value="create_npc spyder_tunnelb_nurse,17,32"/>
     <property name="cond1" value="not char_exists spyder_tunnelb_nurse"/>
+    <property name="cond2" value="not variable_set tunnel_nurse_used:yes"/>
    </properties>
   </object>
   <object id="365" name="Talk Nurse" type="event" x="288" y="512" width="16" height="16">
@@ -266,7 +267,16 @@
     <property name="act6" value="wait 0.5"/>
     <property name="act7" value="unlock_controls"/>
     <property name="act80" value="translated_dialog spyder_output_nurse3"/>
+    <property name="act81" value="set_variable tunnel_nurse_used:yes"/>
     <property name="behav1" value="talk spyder_tunnelb_nurse"/>
+    <property name="cond1" value="not variable_set tunnel_nurse_used:yes"/>
+   </properties>
+  </object>
+  <object id="371" name="Talk Nurse - Out of Supplies" type="event" x="288" y="512" width="16" height="16">
+   <properties>
+    <property name="act1" value="translated_dialog spyder_citypark_nurse_empty"/>
+    <property name="behav1" value="talk spyder_tunnelb_nurse"/>
+    <property name="cond1" value="is variable_set tunnel_nurse_used:yes"/>
    </properties>
   </object>
   <object id="366" name="Landrace blocks" type="event" x="224" y="48" width="16" height="16">

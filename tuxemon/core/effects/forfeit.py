@@ -45,7 +45,7 @@ class ForfeitEffect(CoreEffect):
         set_var(session, "battle_last_result", self.name)
         self.client.combat_session.set_variable("run", True)
 
-        params = {"npc": self.client.combat_session.right_player.name.upper()}
+        params = {"npc": self.client.combat_session.right_player.name}
         extras = [T.format("combat_forfeit", params)]
 
         self._clean_combat_state()

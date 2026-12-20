@@ -93,15 +93,15 @@ class SwitchEffect(CoreEffect):
 
 def get_extra_message(monster: Monster, slug: str) -> str:
     params = {
-        "target": monster.name.upper(),
-        "types": T.translate(slug).upper(),
+        "target": monster.name,
+        "types": T.translate(slug),
     }
     return T.format("combat_state_switch", params)
 
 
 def get_failure_message(monster: Monster, slug: str) -> str:
     params = {
-        "target": monster.name.upper(),
-        "type": T.translate(slug).upper(),
+        "target": monster.name,
+        "type": T.translate(slug),
     }
     return T.format("combat_state_switch_fail", params)

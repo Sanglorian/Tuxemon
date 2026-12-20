@@ -54,7 +54,7 @@ class PlagueEffect(CoreEffect):
         )
         extra = []
         plague_config = target.plague.get_plague_config(self.plague_slug)
-        params = {"target": target.name.upper(), "user": user.name.upper()}
+        params = {"target": target.name, "user": user.name}
 
         if success:
             message_key = target.plague.get_combat_message_key(

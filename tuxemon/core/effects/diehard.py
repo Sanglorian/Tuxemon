@@ -45,7 +45,7 @@ class DieHardEffect(CoreEffect):
         extra: list[str] = []
         host = status.host
         if status.has_phase(EffectPhase.CHECK_PARTY_HP):
-            params = {"target": host.name.upper()}
+            params = {"target": host.name}
             if host.current_hp == self.hp:
                 host.status.clear_status(session)
                 extra = [T.format("combat_state_diehard_end", params)]

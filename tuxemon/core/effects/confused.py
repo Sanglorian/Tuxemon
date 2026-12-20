@@ -92,7 +92,7 @@ def _get_available_techniques(user: Monster) -> list[Technique]:
 
 def _get_extra_message(target: Monster, technique: Technique) -> list[str]:
     params = {
-        "target": target.name.upper(),
-        "name": technique.name.upper(),
+        "target": target.name,
+        "name": technique.name,
     }
     return [T.format("combat_state_confused_tech", params)]

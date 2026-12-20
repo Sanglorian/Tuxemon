@@ -702,3 +702,19 @@ events:
     - not tracker player,routea
     actions:
     - add_tracker player,routea
+  Create Item Bivouac:
+    type: event
+    conditions:
+    - not char_exists spyder_routea_box1
+    - not variable_set routea_item_bivouac:yes
+    actions:
+    - create_npc spyder_routea_box1,10,30
+  Item Bivouac:
+    type: event
+    actions:
+    - translated_dialog bivouac,,center,center,center
+    - add_item bivouac
+    - remove_npc spyder_routea_box1
+    - set_variable routea_item_bivouac:yes
+    behav:
+    - talk spyder_routea_box1

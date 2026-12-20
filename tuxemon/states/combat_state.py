@@ -1042,17 +1042,20 @@ class CombatState(CombatAnimations):
 
         if summaries:
             # Shown one at a time: each opens once the previous is closed.
-            # The first covers the HUD, so let every bar finish first.
+            # The first covers the HUD, so let every bar finish first; it
+            # then joins the narration, so it also waits for the experience
+            # message to be read rather than covering it.
+            open_summaries = partial(
+                show_level_up_summaries,
+                self.client,
+                [
+                    (winner, start, end, diff)
+                    for winner, (start, end, diff) in summaries
+                ],
+                use_relative_position=True,
+            )
             self.task(
-                partial(
-                    show_level_up_summaries,
-                    self.client,
-                    [
-                        (winner, start, end, diff)
-                        for winner, (start, end, diff) in summaries
-                    ],
-                    use_relative_position=True,
-                ),
+                partial(self.text_anim.add_text_animation, open_summaries),
                 interval=max(
                     rest_at.get(winner, 0.0) for winner, _ in summaries
                 )

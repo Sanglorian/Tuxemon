@@ -67,6 +67,7 @@ from tuxemon.monster.renderer import MonsterRenderer
 from tuxemon.platform.const import buttons
 from tuxemon.state.state import State
 from tuxemon.states.combat_animations import CombatAnimations
+from tuxemon.states.level_up import show_level_up_summaries
 from tuxemon.states.monster_menu import MonsterMenuState
 from tuxemon.status.status import Status
 from tuxemon.technique.technique import Technique
@@ -957,7 +958,9 @@ class CombatState(CombatAnimations):
             for data in rewards.winners:
                 self.update_hud_and_level_up(data.winner)
 
-            # Level-up summaries for ALL monsters that leveled up
+            # Level-up summaries for ALL monsters that leveled up. They open
+            # once the experience message appears (see show_experience_gained),
+            # one at a time: each opens once the previous is closed.
             for data in rewards.winners:
                 result = data.winner.consume_levelup_summary()
                 if result:
@@ -1037,19 +1040,23 @@ class CombatState(CombatAnimations):
                     interval=wrap_at[winner],
                 )
 
-        for winner, (start, end, diff) in summaries:
+        if summaries:
+            # Shown one at a time: each opens once the previous is closed.
+            # The first covers the HUD, so let every bar finish first.
             self.task(
                 partial(
-                    self.client.push_state,
-                    "LevelUpSummaryState",
-                    monster=winner,
-                    start_level=start,
-                    end_level=end,
-                    diff=diff,
+                    show_level_up_summaries,
+                    self.client,
+                    [
+                        (winner, start, end, diff)
+                        for winner, (start, end, diff) in summaries
+                    ],
                     use_relative_position=True,
                 ),
-                # the summary covers the HUD, so let the bar finish first
-                interval=rest_at.get(winner, 0.0) + SUMMARY_AFTER_BAR,
+                interval=max(
+                    rest_at.get(winner, 0.0) for winner, _ in summaries
+                )
+                + SUMMARY_AFTER_BAR,
             )
 
     def _flush_pending_experience_display(self) -> None:

@@ -77,19 +77,18 @@ class GiveExperienceAction(EventAction):
             self.stop()
             return
 
+        summaries = []
         for mon in monsters:
             mon.give_experience(exp)
             logger.info(f"{mon.name} +{exp} exp")
             result = mon.consume_levelup_summary()
             if result and trigger_ui:
-                start, end, diff = result
-                session.client.push_state(
-                    "LevelUpSummaryState",
-                    monster=mon,
-                    start_level=start,
-                    end_level=end,
-                    diff=diff,
-                )
+                summaries.append((mon, *result))
+
+        # Shown one at a time: each opens once the previous is closed.
+        from tuxemon.states.level_up import show_level_up_summaries
+
+        show_level_up_summaries(session.client, summaries)
 
     def update(self, session: Session, dt: float) -> None:
         trigger_ui = parse_flag(self.trigger_ui)

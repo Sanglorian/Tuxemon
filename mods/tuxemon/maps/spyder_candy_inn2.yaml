@@ -45,6 +45,7 @@ events:
     actions:
     - translated_dialog tumbleworm
     - add_monster tumbleworm,15
+    - open_journal tumbleworm
     - set_variable beeevent:end
     conditions:
     - is variable_set beeevent:done
@@ -55,6 +56,7 @@ events:
     actions:
     - translated_dialog tumblebee
     - add_monster tumblebee,20
+    - open_journal tumblebee
     - set_variable beeevent:end
     conditions:
     - is variable_set beeevent:done

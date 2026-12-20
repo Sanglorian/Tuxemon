@@ -131,6 +131,7 @@ events:
     - translated_dialog spyder_flower_petshopkeeper2
     - add_monster vivipere,5
     - translated_dialog vivipere,,center,center,center
+    - open_journal vivipere
     - set_variable flower_talkedpetshop:yes
     behav:
     - talk spyder_flowerpetshop_denzel

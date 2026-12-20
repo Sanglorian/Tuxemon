@@ -139,7 +139,7 @@ events:
     - add_monster botbot,10
     - open_journal botbot
     - set_variable gotbotbot:yes
-    - char_plague spyderbite,infected
+    - set_monster_plague add_monster,spyderbite,infected
     - set_monster_attribute add_monster,acquisition,gifted
   Talk Maniac - Got Botbot - Cheat:
     x: 7

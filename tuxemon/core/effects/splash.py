@@ -8,6 +8,10 @@ from typing import TYPE_CHECKING
 from tuxemon import formula
 from tuxemon.core.core_effect import CoreEffect, TechEffectResult
 from tuxemon.core.effects.damage import MULTI_TARGET_MODIFIER
+from tuxemon.core.effects.retaliate import (
+    retaliate_message,
+    take_retaliate_bonus,
+)
 
 if TYPE_CHECKING:
     from tuxemon.monster.monster import Monster
@@ -59,9 +63,15 @@ class SplashEffect(CoreEffect):
         if sum(1 for m in targets if m in enemy_side) > 1:
             damage = int(damage * MULTI_TARGET_MODIFIER)
 
+        bonus = 0
+        if damage > 0 and target in targets:
+            bonus = take_retaliate_bonus(session, user)
+        target_damage = damage + bonus
+
         if targets:
             for monster in targets:
-                monster.current_hp = max(0, monster.current_hp - damage)
+                dmg = target_damage if monster == target else damage
+                monster.current_hp = max(0, monster.current_hp - dmg)
                 # to avoid double registration in the self._damage_map
                 if monster != target:
                     session.client.combat_session.enqueue_damage(
@@ -69,10 +79,11 @@ class SplashEffect(CoreEffect):
                     )
 
         extras = ["combat_splash_partial"] if partial_hit and damage else []
+        extras += retaliate_message(user, bonus)
         return TechEffectResult(
             name=tech.name,
             success=bool(damage),
-            damage=damage,
+            damage=target_damage,
             should_tackle=bool(damage),
             element_multiplier=mult,
             extras=extras,

@@ -6,15 +6,56 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from tuxemon.core.core_effect import CoreEffect, StatusEffectResult
-from tuxemon.db import EffectPhase, Range
-from tuxemon.formula import simple_damage_calculate
-from tuxemon.monster.monster import Monster
-from tuxemon.status.status import Status
-from tuxemon.technique.technique import Technique
+from tuxemon.locale.locale import T
 
 if TYPE_CHECKING:
+    from tuxemon.monster.monster import Monster
     from tuxemon.session import Session
     from tuxemon.status.status import Status
+
+RETALIATE = "retaliate"
+
+
+def store_retaliate_damage(
+    attacker: Monster, defender: Monster, damage: int
+) -> None:
+    """
+    Adds damage the defender takes to its stored retaliate damage, if it
+    has the retaliate status. Called whenever combat damage is logged.
+    """
+    status = defender.status.current_status
+    if (
+        status
+        and status.slug == RETALIATE
+        and attacker is not defender
+        and damage > 0
+    ):
+        status.stored_damage += damage
+
+
+def take_retaliate_bonus(session: Session, user: Monster) -> int:
+    """
+    Returns the user's stored retaliate damage and removes the status, so
+    the stored damage is added to this attack only. Returns 0 if the user
+    does not have the retaliate status.
+    """
+    status = user.status.current_status
+    if not status or status.slug != RETALIATE:
+        return 0
+    bonus = status.stored_damage
+    user.status.clear_status(session)
+    session.client.event_bus.publish("status_applied")
+    return bonus
+
+
+def retaliate_message(user: Monster, bonus: int) -> list[str]:
+    """
+    Returns the battle message for a retaliate bonus, as a list to add to
+    a technique's extras. Empty when there was no bonus.
+    """
+    if bonus <= 0:
+        return []
+    return [T.format("combat_state_retaliate_bonus", {"user": user.name})]
 
 
 @dataclass
@@ -27,6 +68,10 @@ class RetaliateEffect(CoreEffect):
     next time the host deals damage. The accumulated damage is then added
     to the host's next attack, dealing additional damage to the attacker.
     After the retaliatory strike, the accumulated damage is reset.
+
+    The damage is stored by ``store_retaliate_damage`` when combat damage
+    is logged, and added by the ``damage`` and ``splash`` effects through
+    ``take_retaliate_bonus``, which also removes the status.
 
     **Example**
 
@@ -42,29 +87,6 @@ class RetaliateEffect(CoreEffect):
     def apply_status(
         self, session: Session, status: Status
     ) -> StatusEffectResult:
-        host = status.host
-
-        if not status.has_phase(EffectPhase.PERFORM_STATUS):
-            return StatusEffectResult(name=status.name, success=False)
-
-        combat = session.client.combat_session
-        action = combat.action_queue.get_last_action(
-            combat.turn, host, "target"
-        )
-
-        if (
-            action
-            and isinstance(action.method, Technique)
-            and isinstance(action.user, Monster)
-            and action.method.range != Range.special
-            and action.method.hit
-            and action.target.instance_id == host.instance_id
-            and not action.user.is_fainted
-        ):
-            damage, _ = simple_damage_calculate(
-                action.method, action.user, host
-            )
-            action.user.current_hp = max(0, action.user.current_hp - damage)
-            return StatusEffectResult(name=status.name, success=True)
-
+        # Nothing happens at the end of the round: the work is done when
+        # the host is hit and when the host next deals damage.
         return StatusEffectResult(name=status.name, success=False)

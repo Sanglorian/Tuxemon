@@ -18,6 +18,7 @@ from tuxemon.combat.reward_system import (
     WildRewardCalculator,
 )
 from tuxemon.combat.utils import battlefield
+from tuxemon.core.effects.retaliate import store_retaliate_damage
 from tuxemon.db import EffectPhase, TargetType
 from tuxemon.event import get_event_bus
 from tuxemon.locale.locale import T
@@ -410,6 +411,7 @@ class CombatSession:
             damage: Quantity of damage.
         """
         self.damage_tracker.log_damage(attacker, defender, damage, self.turn)
+        store_retaliate_damage(attacker, defender, damage)
 
     def get_max_positions(self, player: NPC) -> int:
         """

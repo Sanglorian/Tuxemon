@@ -7,6 +7,10 @@ from typing import TYPE_CHECKING
 
 from tuxemon import formula
 from tuxemon.core.core_effect import CoreEffect, TechEffectResult
+from tuxemon.core.effects.retaliate import (
+    retaliate_message,
+    take_retaliate_bonus,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -44,6 +48,7 @@ class DamageEffect(CoreEffect):
     ) -> TechEffectResult:
         damage = 0
         mult = 1.0
+        bonus = 0
         targets: list[Monster] = []
         enemy_side: Sequence[Monster] = []
 
@@ -62,6 +67,9 @@ class DamageEffect(CoreEffect):
             dmg, m = formula.simple_damage_calculate(tech, user, monster)
             if spread:
                 dmg = int(dmg * MULTI_TARGET_MODIFIER)
+            if monster == target and dmg > 0:
+                bonus = take_retaliate_bonus(session, user)
+                dmg += bonus
             monster.current_hp = max(0, monster.current_hp - dmg)
             if monster == target:
                 damage, mult = dmg, m
@@ -77,4 +85,5 @@ class DamageEffect(CoreEffect):
             element_multiplier=mult,
             should_tackle=bool(damage),
             success=bool(damage),
+            extras=retaliate_message(user, bonus),
         )

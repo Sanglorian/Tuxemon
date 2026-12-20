@@ -7,16 +7,18 @@ from unittest.mock import MagicMock
 import pygame
 import pytest
 from pygame.font import Font
-from pygame.rect import Rect
 
-from tuxemon.scaling import DefaultScaling
+from tuxemon.ui.combat_bar import PROMPT_BOTTOMRIGHT
 from tuxemon.ui.combat_notifier import (
     MIN_READ_TIME,
     CombatNotifier,
     TextAnimationManager,
 )
-from tuxemon.ui.continue_prompt import ContinuePrompt
-from tuxemon.ui.pixel_text import PixelTextArea
+from tuxemon.ui.continue_prompt import (
+    PROMPT_DELAY,
+    PROMPT_FADE_TIME,
+    ContinuePrompt,
+)
 
 
 @pytest.fixture
@@ -146,46 +148,35 @@ def test_xp_messages_follow_the_manager_wait():
     assert notifier.text_anim.is_waiting_for_input() is True
 
 
-@pytest.fixture
-def text_area():
+def test_prompt_fades_in_after_a_moment():
     pygame.font.init()
-    return PixelTextArea(
-        font=Font(None, 16),
-        font_color=(0, 0, 0),
-        rect=Rect(10, 20, 200, 40),
-        scaling=DefaultScaling(2),
-        origin=(4, 6),
-        line_pitch=12,
-        max_width=90,
-        max_lines=2,
-    )
-
-
-def test_text_end_follows_last_line(text_area):
-    assert text_area.text_end() is None
-    text_area.text = "Hi"
-    right, cap_top = text_area.text_end()
-    assert right > 4
-    assert cap_top == 6
-
-
-def test_prompt_only_shows_while_waiting(text_area):
-    text_area.text = "Hi"
-    prompt = ContinuePrompt(
-        font=text_area.font,
-        font_color=(0, 0, 0),
-        font_shadow=(200, 200, 200),
-        scale=2,
-    )
-    prompt.update_prompt(0.01, text_area, waiting=False)
+    prompt = ContinuePrompt(font=Font(None, 16), scale=2)
+    prompt.update_prompt(0.01, waiting=False)
     assert prompt.visible is False
 
-    prompt.update_prompt(0.01, text_area, waiting=True)
+    # Not straight away: only once the player has been awaited a moment.
+    prompt.update_prompt(PROMPT_DELAY / 2, waiting=True)
+    assert prompt.visible is False
+
+    prompt.update_prompt(PROMPT_DELAY / 2 + PROMPT_FADE_TIME / 2, waiting=True)
     assert prompt.visible is True
-    right, _ = text_area.text_end()
-    assert prompt.rect.left > text_area.rect.left + right * 2
+    assert 0 < prompt.image.get_alpha() < 255
 
-    # It blinks while it waits.
-    prompt.update_prompt(0.5, text_area, waiting=True)
-    prompt.update_prompt(0.01, text_area, waiting=True)
+    # Then it stays, fully shown, rather than blinking.
+    for _ in range(10):
+        prompt.update_prompt(PROMPT_FADE_TIME, waiting=True)
+        assert prompt.visible is True
+    assert prompt.image.get_alpha() == 255
+
+    # It goes as soon as the player moves on, and starts over next time.
+    prompt.update_prompt(0.01, waiting=False)
     assert prompt.visible is False
+    prompt.update_prompt(0.01, waiting=True)
+    assert prompt.visible is False
+
+
+def test_prompt_sits_in_the_bottom_right_of_the_box():
+    pygame.font.init()
+    prompt = ContinuePrompt(font=Font(None, 16), scale=3)
+    right, bottom = PROMPT_BOTTOMRIGHT
+    assert prompt.rect.bottomright == (right * 3, bottom * 3)

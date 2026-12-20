@@ -166,14 +166,11 @@ class CombatState(CombatAnimations):
         self.combat_session.set_combat_type(context.combat_type)
         self.combat_session.set_battle_format(context.is_double_battle)
         self.combat_session.set_players(context.teams)
-        self._lock_update = self.client.config.combat_click_to_continue
-        # With click-to-continue on, every line waits for the player.
-        self.text_anim.wait_for_input = self._lock_update
+        # Every line of the battle stays up until the player presses A.
+        self.text_anim.wait_for_input = True
         self.create_combat_dialog()
         self.continue_prompt = ContinuePrompt(
             font=self.text_area.font,
-            font_color=self.text_area.font_color,
-            font_shadow=self.text_area.font_shadow,
             scale=self.client.context.scaling.scale_int(1),
         )
         self.sprites.add(
@@ -189,7 +186,7 @@ class CombatState(CombatAnimations):
             state=self,
             text_anim_manager=self.text_anim,
             alert_manager=self.dialog,
-            lock_update=self._lock_update,
+            lock_update=True,
         )
         env = self.client.environment_manager.get_active_environment()
         if env is None:
@@ -272,9 +269,7 @@ class CombatState(CombatAnimations):
             typing=self.dialog.is_busy(),
             paused=overlay_open,
         )
-        self.continue_prompt.update_prompt(
-            dt, self.text_area, self.is_awaiting_player()
-        )
+        self.continue_prompt.update_prompt(dt, self.is_awaiting_player())
         self.update_combat_phase()
 
     def process_event(self, event: PlayerInput) -> PlayerInput | None:
@@ -1189,11 +1184,31 @@ class CombatState(CombatAnimations):
         self.animate_update_party_hud()
 
     def _on_combat_dialog(
-        self, message: str, dialog_speed: str = CONFIG.dialog_speed
+        self,
+        message: str,
+        dialog_speed: str = CONFIG.dialog_speed,
+        prompt: bool = False,
     ) -> None:
-        self.dialog.alert(
-            message, text_area=self.text_area, dialog_speed=dialog_speed
+        """
+        Show a message in the battle dialog.
+
+        A prompt (a menu asking what to do) is shown at once, as the menu
+        waits for the player itself. Anything else is part of the battle's
+        narration: it takes its turn after what is already being said, and
+        stays up until the player presses A.
+        """
+        show = partial(
+            self.dialog.alert,
+            message,
+            text_area=self.text_area,
+            dialog_speed=dialog_speed,
         )
+        if prompt:
+            show()
+        else:
+            self.text_anim.add_text_animation(
+                show, self.text_anim.compute_text_anim_time(message)
+            )
 
     def _on_monster_disappeared(self, user: Monster) -> None:
         user_sprite = self.sprite_map.get_sprite(user)

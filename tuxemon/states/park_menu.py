@@ -75,7 +75,7 @@ class MainParkMenuState(PopUpMenu[MenuGameObj]):
         self.itm_description: str | None = None
         params = {"player": self.character.name}
         message = T.format("combat_player_choice", params)
-        self.event_bus.publish("combat_dialog", message=message)
+        self.event_bus.publish("combat_dialog", message=message, prompt=True)
 
     def calculate_menu_rectangle(self) -> Rect:
         rect_screen = self.client.context.rect.copy()

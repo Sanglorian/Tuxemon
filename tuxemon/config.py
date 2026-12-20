@@ -78,7 +78,6 @@ class GameplayConfig(BaseModel):
     hemisphere: Literal["northern", "southern"] = "northern"
     sound_volume: float = 0.2
     music_volume: float = 0.5
-    combat_click_to_continue: bool = False
 
     @field_validator("sound_volume", "music_volume")
     def validate_volume(cls, v: float) -> float:
@@ -294,10 +293,6 @@ class TuxemonConfig:
     @property
     def music_volume(self) -> float:
         return self.config_model.gameplay.music_volume
-
-    @property
-    def combat_click_to_continue(self) -> bool:
-        return self.config_model.gameplay.combat_click_to_continue
 
     @property
     def dialog_box_style(self) -> str:

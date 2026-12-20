@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from tuxemon.db import EventObject, ParameterizableRule, SpatialCondition
+    from tuxemon.event.eventaction import EventAction
     from tuxemon.session import Session
 
 
@@ -70,3 +71,40 @@ def add_error_context(
 
         print(dedent("\n".join(msg_lines)))
         raise original_exc
+
+
+# Actions that run the player through forgetting a technique when a
+# monster knows more than it can keep.
+TECHNIQUE_PROMPT_ACTIONS = frozenset({"get_pending_moves"})
+
+
+def technique_prompt_pending(
+    session: Session, caller: EventAction | None = None
+) -> bool:
+    """
+    Check whether an event is running that asks the player to forget a
+    technique.
+
+    Battle actions use this to hold back the rest of their event (such as
+    a trainer's end-of-battle dialogue) until the player has dealt with a
+    monster that learned one technique too many during the battle.
+
+    Parameters:
+        session: The current session.
+        caller: The action asking. Its own event is skipped, so an event
+            that prompts after its own battle doesn't wait on itself.
+
+    Returns:
+        True if such an event is still running.
+    """
+    for running_event in session.client.event_engine.running_events.values():
+        if not running_event.is_alive():
+            continue
+        if caller is not None and running_event.current_action is caller:
+            continue
+        if any(
+            action.type in TECHNIQUE_PROMPT_ACTIONS
+            for action in running_event.actions[running_event.action_index :]
+        ):
+            return True
+    return False

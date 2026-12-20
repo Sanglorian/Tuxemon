@@ -13,6 +13,7 @@ from tuxemon.combat.combat_context import (
 )
 from tuxemon.combat.utils import check_battle_legal
 from tuxemon.event.eventaction import EventAction
+from tuxemon.event.utils import technique_prompt_pending
 from tuxemon.platform.const.sizes import MONSTERS_DOUBLE
 from tuxemon.session import Session
 
@@ -99,4 +100,8 @@ class StartDoubleBattleAction(EventAction):
 
     def update(self, session: Session, dt: float) -> None:
         if "CombatState" not in session.client.active_state_names:
+            # Let the player forget a technique learned in battle before
+            # the rest of this event (e.g. end-of-battle dialogue) runs.
+            if technique_prompt_pending(session, self):
+                return
             self.stop()

@@ -9,7 +9,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any, ClassVar
 from uuid import UUID
 
-from pygame_menu.locals import ALIGN_CENTER, POSITION_EAST
+from pygame_menu.locals import ALIGN_CENTER, ALIGN_LEFT, POSITION_EAST
 from pygame_menu.menu import Menu
 from pygame_menu.widgets.selection.highlight import HighlightSelection
 
@@ -18,6 +18,13 @@ from tuxemon.item.item import Item
 from tuxemon.locale.locale import T
 from tuxemon.menu.interface import MenuItem
 from tuxemon.menu.menu import PygameMenuState
+from tuxemon.menu.pixel_grid import (
+    apply_arbata,
+    apply_pixel_shadow,
+    spread_on_pixel_grid,
+    uses_arbata,
+)
+from tuxemon.menu.theme import get_theme
 from tuxemon.menu.transitions import SlideRight
 from tuxemon.platform.const.graphics import BG_PC_LOCKER
 from tuxemon.state.state import State
@@ -273,6 +280,19 @@ class ItemBoxState(PygameMenuState):
 
         self.char = character
 
+        # Like the Esc menu it slides in beside, this uses Arbata on a
+        # private copy of the theme, set before the menu is built. Locales
+        # with their own font (e.g. CJK, which Arbata lacks) keep it.
+        locale = self.client.config.locale
+        self.pixel_perfect = uses_arbata(locale)
+        if self.pixel_perfect:
+            scale = self.client.context.scaling.scale_int(1)
+            theme = get_theme(self.client.context.scaling).copy()
+            # The entries draw their own pixel shadow (see add_menu_items).
+            apply_arbata(theme, locale, self.font_type, scale)
+            theme.widget_alignment = ALIGN_LEFT
+            self._menu_config["theme"] = theme
+
         menu_items_map = self.get_menu_items_map()
         self.add_menu_items(self.menu, menu_items_map)
 
@@ -281,7 +301,10 @@ class ItemBoxState(PygameMenuState):
         menu: Menu,
         items: Sequence[tuple[str, MenuGameObj]],
     ) -> None:
-        menu.add.vertical_fill()
+        pixel_perfect = self.pixel_perfect
+        scale = self.client.context.scaling.scale_int(1)
+        if not pixel_perfect:
+            menu.add.vertical_fill()
         for key, callback in items:
             num_itms = self.char.item_boxes.get_items(key)
             sum_total = []
@@ -290,7 +313,11 @@ class ItemBoxState(PygameMenuState):
             box_label = T.translate(key).upper()
             label = f"{box_label} (T{len(num_itms)}-I{sum(sum_total)})"
             menu.add.button(label, callback)
-            menu.add.vertical_fill()
+            if not pixel_perfect:
+                menu.add.vertical_fill()
+
+        if pixel_perfect:
+            apply_pixel_shadow(menu.get_widgets(), scale)
 
         width, height = self.client.context.resolution
         widgets_size = menu.get_size(widget=True)
@@ -300,6 +327,10 @@ class ItemBoxState(PygameMenuState):
             height - 2 * b_height,
             position=(width + b_width, b_height, False),
         )
+        if pixel_perfect:
+            # Vertical fills split the spare space into fractions of a
+            # nominal pixel; spread the entries on the grid instead.
+            spread_on_pixel_grid(menu, height - 2 * b_height, scale)
 
     def get_menu_items_map(self) -> Sequence[tuple[str, MenuGameObj]]:
         """

@@ -17,7 +17,9 @@ from tuxemon.core.core_processor import (
 )
 from tuxemon.database.runtime import db
 from tuxemon.db import (
+    ItemCategory,
     ItemModel,
+    ItemSort,
 )
 from tuxemon.item.durability import Durability
 from tuxemon.item.stock import Stock
@@ -115,6 +117,14 @@ class Item:
     @property
     def description(self) -> str:
         return T.translate(f"{self.slug}_description")
+
+    @property
+    def is_key_item(self) -> bool:
+        """Whether this is a key item, which can't be discarded: a quest
+        item or a badge."""
+        return self.sort == ItemSort.QUEST or (
+            self.category == ItemCategory.BADGE
+        )
 
     @property
     def has_wear(self) -> bool:

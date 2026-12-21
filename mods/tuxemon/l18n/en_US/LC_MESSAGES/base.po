@@ -5147,11 +5147,11 @@ msgstr "This shelter is full."
 msgid "menu_storage_empty_locker"
 msgstr "This locker is empty, there are no items to take."
 
-msgid "item_menu_disband"
-msgstr "Disband"
+msgid "item_menu_discard"
+msgstr "Discard"
 
-msgid "item_disbanded"
-msgstr "{nr} {name} have been disbanded."
+msgid "item_discarded"
+msgstr "{nr} {name} discarded."
 
 msgid "pick_up"
 msgstr "Pick up"

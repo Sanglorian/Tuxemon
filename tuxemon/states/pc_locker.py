@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import math
 from collections.abc import Callable, Sequence
 from functools import partial
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -11,7 +10,6 @@ from uuid import UUID
 
 from pygame_menu.locals import ALIGN_CENTER, ALIGN_LEFT, POSITION_EAST
 from pygame_menu.menu import Menu
-from pygame_menu.widgets.selection.highlight import HighlightSelection
 
 from tuxemon.item.filter import ItemFilter
 from tuxemon.item.item import Item
@@ -26,10 +24,9 @@ from tuxemon.menu.pixel_grid import (
 )
 from tuxemon.menu.theme import get_theme
 from tuxemon.menu.transitions import SlideRight
-from tuxemon.platform.const.graphics import BG_PC_LOCKER
 from tuxemon.state.state import State
 from tuxemon.states.item_menu import ItemMenuState
-from tuxemon.tools import fix_measure, open_choice_dialog, open_dialog
+from tuxemon.tools import open_choice_dialog, open_dialog
 from tuxemon.ui.menu_options import MenuOptions, create_choice_options
 
 logger = logging.getLogger(__name__)
@@ -37,7 +34,6 @@ logger = logging.getLogger(__name__)
 if TYPE_CHECKING:
     from tuxemon.base_client import BaseClient
     from tuxemon.entity.npc import NPC
-    from tuxemon.item.item import Item
 
 
 MenuGameObj = Callable[[], object]
@@ -93,7 +89,7 @@ class ItemActionHandler:
             self._clear_states(self.source_state)
         self.item_boxes.move_item(self.box_name, target_box, item)
 
-    def disband(self, item: Item, quantity: int) -> None:
+    def discard(self, item: Item, quantity: int) -> None:
         self._clear_states("ChoiceState", self.source_state)
 
         diff = item.quantity - quantity
@@ -106,7 +102,7 @@ class ItemActionHandler:
             self.client,
             [
                 T.format(
-                    "item_disbanded",
+                    "item_discarded",
                     {"name": item.name, "nr": quantity},
                 )
             ],
@@ -118,10 +114,13 @@ class ItemActionHandler:
             self.client.state_manager.remove_state_by_name(name)
 
 
-class ItemTakeState(PygameMenuState):
+class ItemTakeState(ItemMenuState):
     """
-    Shows all items currently in a storage locker, and selecting one puts it
-    into your bag.
+    Shows all items currently in a storage locker. Selecting one opens its
+    options: take it into the bag, move it to another locker or discard it.
+
+    It is laid out exactly like the bag, listing the locker's items instead
+    of the bag's.
     """
 
     name: ClassVar[str] = "ItemTakeState"
@@ -130,42 +129,23 @@ class ItemTakeState(PygameMenuState):
         self, client: BaseClient, box_name: str, character: NPC, **kwargs: Any
     ) -> None:
         self.box_name = box_name
-        self.char = character
-        self.item_boxes = self.char.item_boxes
-        self.box = self.item_boxes.get_items(self.box_name)
-        width, height = client.context.resolution
-
-        columns = 3
-        num_widgets = 2
-        rows = math.ceil(len(self.box) / columns) * num_widgets
-
+        self.item_boxes = character.item_boxes
         super().__init__(
             client=client,
-            height=height,
-            width=width,
-            columns=columns,
-            rows=rows,
+            character=character,
+            source=self.name,
+            item_filter=ItemFilter(self.item_boxes.get_items(box_name)),
+            **kwargs,
         )
+        self.handler = ItemActionHandler(
+            self.client, self.char, self.box_name, self.name
+        )
+        # Start at the top, not at the bag's last-used item.
+        self._cursor_positioned = True
 
-        theme = self._setup_theme(BG_PC_LOCKER)
-        theme.scrollarea_position = POSITION_EAST
-        theme.widget_alignment = ALIGN_CENTER
-        theme.title = True
-        self._menu_config["theme"] = theme
-
-        column_width = fix_measure(self.menu._width, 0.33)
-        self.menu._column_max_width = [
-            column_width,
-            column_width,
-            column_width,
-        ]
-
-        menu_items_map = []
-        for item in self.box:
-            menu_items_map.append(item)
-
-        self.add_menu_items(self.menu, menu_items_map)
-        self.reset_theme()
+    def on_menu_selection(self, menu_item: MenuItem[Item]) -> None:
+        item = menu_item.game_object
+        self.locker_options(item.instance_id.hex, self.handler)
 
     def locker_options(
         self, instance_id: str, handler: ItemActionHandler
@@ -186,8 +166,8 @@ class ItemTakeState(PygameMenuState):
         def take_callback(quantity: int) -> None:
             handler.take(itm, quantity)
 
-        def disband_callback(quantity: int) -> None:
-            handler.disband(itm, quantity)
+        def discard_callback(quantity: int) -> None:
+            handler.discard(itm, quantity)
 
         def change_callback() -> None:
             actions = {
@@ -216,52 +196,21 @@ class ItemTakeState(PygameMenuState):
 
         actions = {
             "take": push_quantity_menu(take_callback, itm.quantity),
-            "change": change_callback,
-            "disband": push_quantity_menu(disband_callback, itm.quantity),
         }
+        if len(box_ids) >= 2:
+            actions["change"] = change_callback
+        # Key items can't be thrown away.
+        if not itm.is_key_item:
+            actions["item_menu_discard"] = push_quantity_menu(
+                discard_callback, itm.quantity
+            )
 
-        filtered_actions = {
-            action: func
-            for action, func in actions.items()
-            if not (action == "change" and len(box_ids) < 2)
-        }
-
-        menu_options = create_choice_options(filtered_actions)
+        menu_options = create_choice_options(actions)
         open_choice_dialog(
             self.client,
             menu=MenuOptions(menu_options),
             escape_key_exits=True,
         )
-
-    def add_menu_items(self, menu: Menu, items: Sequence[Item]) -> None:
-        handler = ItemActionHandler(
-            self.client, self.char, self.box_name, self.name
-        )
-
-        _sorted = sorted(items, key=lambda x: x.slug)
-        sum_total = []
-        for itm in _sorted:
-            sum_total.append(itm.quantity)
-            label = T.translate(itm.name).upper() + " x" + str(itm.quantity)
-            iid = itm.instance_id.hex
-            new_image = self._create_image(itm.sprite)
-            new_image.scale(self.factor, self.factor)
-            menu.add.banner(
-                new_image,
-                partial(self.locker_options, iid, handler),
-                selection_effect=HighlightSelection(),
-            )
-            menu.add.label(
-                label,
-                selectable=True,
-                font_size=self.font_type.small,
-                align=ALIGN_CENTER,
-                selection_effect=HighlightSelection(),
-            )
-
-        box_label = T.translate(self.box_name).upper()
-        label = f"{box_label} ({len(self.box)} types - {sum(sum_total)} items)"
-        menu.set_title(label).center_content()
 
 
 class ItemBoxState(PygameMenuState):

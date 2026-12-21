@@ -2,6 +2,7 @@
 # Copyright (c) 2014-2026 William Edwards <shadowapex@gmail.com>, Benjamin Bean <superman2k5@gmail.com>
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -29,6 +30,8 @@ if TYPE_CHECKING:
     from tuxemon.base_client import BaseClient
     from tuxemon.monster.monster import Monster
     from tuxemon.platform.events import PlayerInput
+
+logger = logging.getLogger(__name__)
 
 
 class MonsterMovesState(PygameMenuState):
@@ -77,7 +80,14 @@ class MonsterMovesState(PygameMenuState):
         lab1.translate(fxw(79.4 / 256), fxh(-0.2 / 144))
 
         # Move buttons (newest is always last)
-        output: list[Technique] = monster.moves.get_moves()
+        # Button IDs are the technique slugs, and pygame-menu rejects
+        # duplicated widget IDs, so show each slug only once.
+        output: list[Technique] = []
+        seen: set[str] = set()
+        for tech in monster.moves.get_moves():
+            if tech.slug not in seen:
+                seen.add(tech.slug)
+                output.append(tech)
 
         step = 9 / 144 if len(output) >= 5 else 12 / 144
         _height = 4.8 / 144
@@ -262,11 +272,19 @@ class MonsterMovesState(PygameMenuState):
             existing = menu.get_widget(slot_id)
             if i < len(technique.types.current):
                 t = technique.types.current[i]
-                path = f"gfx/ui/icons/element/{t.name.lower()}_type_small.png"
-                img = self._create_image(path)
+                path = f"gfx/ui/icons/element/{t.slug}_type_small.png"
+                try:
+                    img = self._create_image(path)
+                except Exception as e:
+                    logger.error(f"Could not load type icon {path}: {e}")
+                    if existing is not None:
+                        existing.hide()
+                    continue
                 img.scale(self.factor, self.factor)
                 if existing is None:
-                    icon = menu.add.image(img.copy(), image_id=slot_id, float=True)
+                    icon = menu.add.image(
+                        img.copy(), image_id=slot_id, float=True
+                    )
                     icon.translate(fxw(x_positions[i]), fxh(y_position))
                 else:
                     existing.set_image(img)
@@ -282,7 +300,9 @@ class MonsterMovesState(PygameMenuState):
             rimg = self._create_image(path)
             rimg.scale(self.factor, self.factor)
             if existing_range is None:
-                w = menu.add.image(rimg.copy(), image_id="range_icon", float=True)
+                w = menu.add.image(
+                    rimg.copy(), image_id="range_icon", float=True
+                )
                 w.translate(fxw(4 / 256), fxh(86.8 / 144))
             else:
                 existing_range.set_image(rimg)
@@ -400,9 +420,10 @@ class MonsterMovesState(PygameMenuState):
             result = super().process_event(event)
             self.update_selected_widget()
             if self.selected_widget:
-                self.add_menu_technique(self.menu, self.selected_widget.get_id())
+                self.add_menu_technique(
+                    self.menu, self.selected_widget.get_id()
+                )
             return result
-
 
         if self._source in [
             "WorldMenuState",

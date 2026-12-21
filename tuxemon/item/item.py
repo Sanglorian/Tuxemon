@@ -23,7 +23,6 @@ from tuxemon.item.durability import Durability
 from tuxemon.item.stock import Stock
 from tuxemon.locale.locale import T
 from tuxemon.modifiers import ModifiersHandler
-from tuxemon.monster.stats import BasicStats
 from tuxemon.user_config import CONFIG
 
 if TYPE_CHECKING:
@@ -53,6 +52,7 @@ class Item:
         self.behaviors = db_data.behaviors
         self.usable_in = db_data.usable_in
         self.immunity_to_status = db_data.immunity_to_status
+        self.element_resistances = db_data.element_resistances
         self.menu_actions_data = db_data.menu_actions
         self.granted_techniques = db_data.granted_techniques
         self.granted_statuses = db_data.granted_statuses
@@ -73,7 +73,6 @@ class Item:
         self.durability = Durability(
             max_wear=db_data.max_wear, break_chance=db_data.break_chance
         )
-        self.temporary_stat_boosts = BasicStats()
 
         self.use_item = T.translate(db_data.use_item)
         self.use_success = T.translate(db_data.use_success)

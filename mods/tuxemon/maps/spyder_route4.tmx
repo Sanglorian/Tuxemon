@@ -113,7 +113,7 @@
   </object>
   <object id="50" name="encounter 3" type="event" x="128" y="224" width="16" height="16">
    <properties>
-    <property name="act1" value="random_encounter spyder_route4"/>
+    <property name="act1" value="random_encounter spyder_route4,11"/>
     <property name="act2" value="play_map_animation grass,0.1,noloop,player"/>
     <property name="cond1" value="is char_at player"/>
     <property name="cond2" value="is char_moved player"/>
@@ -429,7 +429,7 @@
     <property name="act3" value="char_face player,spyder_route4_rosamund"/>
     <property name="act4" value="char_talk spyder_route4_rosamund,pre_battle"/>
     <property name="act5" value="unlock_controls"/>
-    <property name="act6" value="add_monster foofle,18,spyder_route4_rosamund,5,10"/>
+    <property name="act6" value="add_monster flummby,18,spyder_route4_rosamund,5,10"/>
     <property name="act7" value="start_battle player,spyder_route4_rosamund"/>
     <property name="act8" value="char_talk spyder_route4_rosamund,post_battle_lose"/>
     <property name="cond1" value="not battle_outcome player,won,spyder_route4_rosamund"/>
@@ -571,6 +571,13 @@
     <property name="act3" value="remove_npc spyder_route4_tea"/>
     <property name="act4" value="set_variable route4_tea:yes"/>
     <property name="behav1" value="talk spyder_route4_tea"/>
+   </properties>
+  </object>
+   <object id="1442" name="Track route4" type="event" x="0" y="0" width="320" height="640">
+   <properties>
+    <property name="act1" value="add_tracker player,route4"/>
+    <property name="cond1" value="is char_at player"/>
+    <property name="cond2" value="not tracker player,route4"/>
    </properties>
   </object>
  </objectgroup>

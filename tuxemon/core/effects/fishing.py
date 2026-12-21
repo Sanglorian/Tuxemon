@@ -12,13 +12,17 @@ from tuxemon.constants import paths
 from tuxemon.core.core_effect import CoreEffect, ItemEffectResult
 from tuxemon.database.runtime import db
 from tuxemon.database.yaml_utils import load_yaml
-from tuxemon.db import MonsterModel
+from tuxemon.db import LoopMode, MonsterModel
+from tuxemon.map.map import get_next_tile_pos
 
 if TYPE_CHECKING:
     from tuxemon.item.item import Item
     from tuxemon.session import Session
 
 logger = logging.getLogger(__name__)
+
+#: Slug of the splash animation played over the faced water tile while fishing.
+SPLASH_SLUG = "splash_small"
 
 
 @dataclass
@@ -108,7 +112,8 @@ class FishingEffect(CoreEffect):
 
         self._fish: ActionConfig = fishing_configs[item.slug]
         self._fish.validate_parameters()
-
+        self._pending_encounter = None
+        self._trigger_next_frame = False
         monster_slugs = self._get_fishing_monsters()
 
         if monster_slugs and random.random() <= self._fish.trigger:
@@ -117,13 +122,37 @@ class FishingEffect(CoreEffect):
             level = random.randint(low, high)
             self._pending_encounter = (mon_slug, level)
 
+        session.client.push_state("SinkState")
         self.stage = FishingStage.CAST
         self._elapsed = 0.0
         self._duration = self._fish.cast_time
+        self._play_splash(session)
         return ItemEffectResult(name=item.name, success=True)
 
+    def _play_splash(self, session: Session) -> None:
+        """Play the splash animation once over the water tile the player faces.
+        The splash is drawn below the player's sprite layer so the player's
+        head (we look down at the world) stays in front of the splash.
+        """
+        character = session.client.get_npc("player")
+        if character is None:
+            logger.error("Player not found; cannot play fishing splash.")
+            return
+
+        facing_tile = get_next_tile_pos(character.tile_pos, character.facing)
+        map_animations = session.client.map_renderer.map_animations
+        map_animations.setup_and_play(
+            slug=SPLASH_SLUG,
+            duration=0.15,
+            loop=LoopMode.NO_LOOP,
+            position=facing_tile,
+            layer=1,
+        )
+        # setup_and_play does not reset visibility, so make sure a previous
+        # splash isn't left hidden when it is replayed.
+        map_animations.show(SPLASH_SLUG)
+
     def update(self, session: Session, dt: float) -> None:
-        session.client.push_state("SinkState")
         if self.stage == FishingStage.DONE:
             return
 
@@ -140,6 +169,9 @@ class FishingEffect(CoreEffect):
             self.stage = FishingStage.BITE
             self._elapsed = 0.0
             self._duration = self._fish.bite_time
+            # A fish bites: splash again over the faced water tile.
+            if self._pending_encounter:
+                self._play_splash(session)
 
         elif (
             self.stage == FishingStage.BITE and self._elapsed >= self._duration
@@ -192,8 +224,7 @@ class FishingEffect(CoreEffect):
                     "translated_dialog", [dialog_key], True
                 )
                 logger.info("Fishing attempt ended with no catch.")
-            session.client.remove_state_by_name("SinkState")
-            self.stage = FishingStage.DONE
+            self._finish(session)
 
     def is_finished(self) -> bool:
         return self.stage == FishingStage.DONE
@@ -247,3 +278,7 @@ class FishingEffect(CoreEffect):
         """Prepare a fishing encounter (store slug + level only)."""
         self._pending_encounter = (mon_slug, level)
         self._trigger_next_frame = True
+
+    def _finish(self, session: Session) -> None:
+        session.client.remove_state_by_name("SinkState")
+        self.stage = FishingStage.DONE

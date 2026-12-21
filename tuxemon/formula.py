@@ -64,6 +64,72 @@ def simple_damage_multiplier(
     return multiplier
 
 
+def held_item_resistance_multiplier(
+    technique: Technique,
+    target: Monster,
+) -> float:
+    """
+    Calculates the resistance granted by the target's held item.
+    The item is keyed by element slug and is matched against the elements of
+    the incoming technique, the same axis the type chart uses, so the
+    attacker's own typing never enters the calculation. A technique with
+    several elements is resisted once per matching element and those
+    resistances compound, mirroring how the type chart already stacks
+    multipliers; the caller clamps the result.
+    Parameters:
+        technique: The incoming technique.
+        target: The one the technique is being used on.
+    Returns:
+        The resistance multiplier (1.0 when nothing resists).
+    """
+    held_item = target.held_item
+    if held_item is None:
+        return 1.0
+
+    resistances = held_item.element_resistances
+    if not resistances:
+        return 1.0
+
+    return math.prod(
+        (
+            resistances[element.slug]
+            for element in technique.types.current
+            if element.slug in resistances
+        ),
+        start=1.0,
+    )
+
+
+def apply_held_item_resistance(
+    multiplier: float,
+    technique: Technique,
+    target: Monster,
+) -> float:
+    """
+    Folds the target's held item resistance into a damage multiplier.
+    The result is clamped to the configured multiplier range, the same
+    bounds the type chart multiplier is held to. When nothing resists, the
+    multiplier is returned unchanged.
+    Parameters:
+        multiplier: The damage multiplier before the held item is considered.
+        technique: The incoming technique.
+        target: The one the technique is being used on.
+    Returns:
+        The damage multiplier after the held item resistance.
+    """
+    resistance = held_item_resistance_multiplier(technique, target)
+    if resistance == 1.0:
+        return multiplier
+
+    min_range, max_range = config_combat.multiplier_range
+    resisted = min(max_range, max(min_range, multiplier * resistance))
+    logger.debug(
+        f"  Held item resistance: {resistance} "
+        f"| multiplier {multiplier} -> {resisted}"
+    )
+    return resisted
+
+
 def simple_damage_calculate(
     technique: Technique,
     user: Monster,
@@ -138,6 +204,8 @@ def simple_damage_calculate(
         f"{[t.slug for t in target.types.current]} | multiplier={mult}"
     )
 
+    mult = apply_held_item_resistance(mult, technique, target)
+
     move_strength = technique.power * mult
     logger.debug(
         f"  move_strength = power({technique.power}) * mult({mult}) = {move_strength}"
@@ -164,7 +232,6 @@ def simple_damage_calculate(
         f"{status_part} => {damage} dmg"
     )
     return damage, mult
-
 
 
 def simple_heal(
@@ -218,7 +285,7 @@ def calculate_time_based_multiplier(
         hour += 24
     if peak_hour < start:
         peak_hour += 24
-    if (end or hour or peak_hour) > 47:
+    if end > 47 or hour > 47 or peak_hour > 47:
         return 0.0
 
     if start <= hour < end:
@@ -355,9 +422,7 @@ def shake_check(
     current_hp_multiplier = config_capture.shake_current_hp_multiplier
     hp_divisor = config_capture.shake_hp_divisor
 
-    # Calculate catch_check using Generation III-IV formula
-    # Reference: http://bulbapedia.bulbagarden.net/wiki/Catch_rate#Capture_method_.28Generation_VI.29
-    # Approximate capture rate is catch_check / 255
+    # Calculate catch_check
     catch_check = (
         (hp_multiplier * target.hp - current_hp_multiplier * target.current_hp)
         * target.catch_rate
@@ -455,7 +520,7 @@ def calculate_status_modifier(item: Item, target: Monster) -> float:
             )
             status_modifier *= specific_modifier
 
-        if status.category:
+        elif status.category:
             category_modifier = (
                 negative_modifier
                 if status.category == "negative"
@@ -503,16 +568,19 @@ def calculate_capdev_modifier(
         logger.debug(
             f"Checking specific element modifiers for item '{item.slug}' and target types"
         )
+        element_matched = False
         for slug, modifier in specific_element_modifiers.items():
             if target.has_type(slug):
                 logger.debug(
                     f"Target matches element '{slug}'. Applying modifier: {modifier}"
                 )
                 capdev_modifier *= modifier
-        logger.debug(
-            "No matching element found. Applying fallback_element_malus"
-        )
-        capdev_modifier *= config.fallback_element_malus
+                element_matched = True
+        if not element_matched:
+            logger.debug(
+                "No matching element found. Applying fallback_element_malus"
+            )
+            capdev_modifier *= config.fallback_element_malus
 
     specific_gender_modifiers = config.specific_gender_modifiers
 
@@ -520,12 +588,15 @@ def calculate_capdev_modifier(
         logger.debug(
             f"Checking specific gender modifiers for item '{item.slug}' and target gender '{target.gender}'"
         )
+        gender_matched = False
         for slug, modifier in specific_gender_modifiers.items():
             if target.gender == slug:
-                logger.debug(
-                    f"Target matches gender '{slug}'. Applying modifier: {modifier}"
-                )
-                capdev_modifier *= modifier
+                gender_matched = True
+        if not gender_matched:
+            logger.debug(
+                "No matching gender found. Applying fallback_gender_malus"
+            )
+            capdev_modifier *= config.fallback_gender_malus
         logger.debug(
             "No matching gender found. Applying fallback_gender_malus"
         )
@@ -537,6 +608,7 @@ def calculate_capdev_modifier(
         logger.debug(
             f"Checking specific variable modifiers for item '{item.slug}' and target game variables"
         )
+        variable_matched = False
         for variables in specific_variables_modifiers:
             if (
                 not isinstance(variables, dict)
@@ -554,11 +626,13 @@ def calculate_capdev_modifier(
                     f"Applying fallback_variables_bonus"
                 )
                 capdev_modifier *= config.fallback_variables_bonus
+                variable_matched = True
 
-        logger.debug(
-            "No matching variable found. Applying fallback_variables_malus"
-        )
-        capdev_modifier *= config.fallback_variables_malus
+        if not variable_matched:
+            logger.debug(
+                "No matching variable found. Applying fallback_variables_malus"
+            )
+            capdev_modifier *= config.fallback_variables_malus
 
     random_bounds = config.random_bounds
 

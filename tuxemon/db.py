@@ -783,6 +783,15 @@ class ItemModel(DataModel, BaseLookupModel):
         default_factory=list,
         description="Statuses this item grants immunity to",
     )
+    element_resistances: dict[str, float] = Field(
+        default_factory=dict,
+        description=(
+            "Multipliers keyed by element slug, folded into the damage "
+            "effectiveness multiplier of incoming techniques of that element "
+            "while this item is held. Use the type chart's own steps, e.g. "
+            "0.5 for a resistance."
+        ),
+    )
     granted_techniques: Sequence[str] = Field(
         default_factory=list,
         description="Technique slugs granted to the holder while this item is equipped.",
@@ -844,6 +853,20 @@ class ItemModel(DataModel, BaseLookupModel):
                     raise ValueError(
                         f"A status {status} doesn't exist in the db"
                     )
+        return v
+
+    @field_validator("element_resistances")
+    def elements_exist(cls, v: dict[str, float]) -> dict[str, float]:
+        for element, multiplier in v.items():
+            if not has.db_entry("element", element):
+                raise ValueError(
+                    f"An element {element} doesn't exist in the db"
+                )
+            if multiplier <= 0:
+                raise ValueError(
+                    f"The resistance against {element} must be positive, "
+                    f"got {multiplier}"
+                )
         return v
 
     @field_validator("granted_techniques")
@@ -1590,6 +1613,7 @@ class ResponseStatus(str, Enum):
     REPLACED = "replaced"
     REMOVED = "removed"
     STACKED = "stacked"
+    BLOCKED = "blocked"
 
 
 class BlockedReason(str, Enum):
@@ -1858,11 +1882,13 @@ class StatusModel(DataModel, BaseLookupModel):
     )
     on_positive_status: ResponseStatus | None = Field(
         None,
-        description="Determines the response when a positive status is applied",
+        description="How this status reacts when a positive status is applied "
+        "on top of it. Unset means it remains and blocks the incoming status.",
     )
     on_negative_status: ResponseStatus | None = Field(
         None,
-        description="Determines the response when a negative status is applied",
+        description="How this status reacts when a negative status is applied "
+        "on top of it. Unset means it remains and blocks the incoming status.",
     )
     on_tech_use: str | None = Field(
         None,
@@ -2020,6 +2046,15 @@ class NpcTemplateModel(TemplateModel):
     )
     combat_frame_width: int = 64
     combat_frame_height: int = 64
+    combat_back_frame_height: int | None = Field(
+        None,
+        description=(
+            "Optional explicit height of the back frame. The back fills the "
+            "full sheet height and the front is top-aligned within its "
+            "column, so a taller back is normally auto-detected from the PNG "
+            "and this only needs setting to enforce a specific height."
+        ),
+    )
     combat_rows: int = 1
     combat_columns: int = 2
 
@@ -2191,6 +2226,14 @@ class BattleHudModel(BaseModel):
     hud_opponent: str = Field(
         ..., description="Sprite used for hud opponent background"
     )
+    double_player: str = Field(
+        "gfx/ui/combat/double_player.png",
+        description="Sprite used for hud player background in double battles",
+    )
+    double_opponent: str = Field(
+        "gfx/ui/combat/double_opponent.png",
+        description="Sprite used for hud opponent background in double battles",
+    )
     tray_player: str = Field(
         ..., description="Sprite used for tray player background"
     )
@@ -2252,6 +2295,8 @@ class BattleHudModel(BaseModel):
         "hud_opponent",
         "tray_player",
         "tray_opponent",
+        "double_player",
+        "double_opponent",
     )
     def file_exists(cls, v: str) -> str:
         if has.file(v):

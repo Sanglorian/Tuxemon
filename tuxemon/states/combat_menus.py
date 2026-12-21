@@ -11,10 +11,11 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from pygame import SRCALPHA
 from pygame.rect import Rect
 from pygame.surface import Surface
+from pygame.transform import scale as pg_scale
 
 from tuxemon.combat.menu_visibility import MenuProfiles
 from tuxemon.db import EffectPhase, SpeedLabel, State
-from tuxemon.graphics import load_and_scale
+from tuxemon.graphics import load_and_scale, load_image
 from tuxemon.item.filter import ItemFilter
 from tuxemon.locale.locale import T
 from tuxemon.menu.interface import MenuItem
@@ -93,25 +94,23 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
 
     def _clear_tech_overlay(self) -> None:
         """Remove technique icons/text from the overlay."""
-        if self.range_icon_sprite:
-            if self.range_icon_sprite in self.sprites:
-                self.sprites.remove(self.range_icon_sprite)
-            self.range_icon_sprite = None
+        if self.range_icon_sprite and self.range_icon_sprite in self.sprites:
+            self.sprites.remove(self.range_icon_sprite)
+        self.range_icon_sprite = None
 
-        if self.speed_icon_sprite:
-            if self.speed_icon_sprite in self.sprites:
-                self.sprites.remove(self.speed_icon_sprite)
-            self.speed_icon_sprite = None
+        if self.speed_icon_sprite and self.speed_icon_sprite in self.sprites:
+            self.sprites.remove(self.speed_icon_sprite)
+        self.speed_icon_sprite = None
 
-        if self.type_icon_sprites:
-            for spr in self.type_icon_sprites:
-                if spr in self.sprites:
-                    self.sprites.remove(spr)
+        for spr in self.type_icon_sprites:
+            if spr in self.sprites:
+                self.sprites.remove(spr)
+        self.type_icon_sprites.clear()
 
-        if self.text_sprites:
-            for spr in self.text_sprites.values():
-                if spr in self.sprites:
-                    self.sprites.remove(spr)
+        for spr in self.text_sprites.values():
+            if spr in self.sprites:
+                self.sprites.remove(spr)
+        self.text_sprites.clear()
 
     def calculate_menu_rectangle(self) -> Rect:
         rect_screen = self.client.context.rect.copy()
@@ -168,7 +167,7 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
         forfeit = Technique.create("menu_forfeit")
         self.client.remove_state_by_name("MainCombatMenuState")
         self.combat_session.enqueue_action(
-            self.party[0], forfeit, self.opponents[0]
+            self.monster, forfeit, self.opponents[0]
         )
 
     def run(self) -> None:
@@ -188,17 +187,13 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
             return
         self.client.remove_state_by_name("MainCombatMenuState")
         self.combat_session.enqueue_action(
-            self.party[0], run, self.opponents[0]
+            self.monster, run, self.opponents[0]
         )
 
     def can_swap_any(self, character: NPC) -> bool:
         """Return True if the character has at least one valid swap target."""
         active = self.combat_session.active_monsters
         tracker = self.combat_session.swap_tracker
-
-        # If all monsters are active, no swap is possible
-        if len(character.monsters) <= len(active):
-            return False
 
         for mon in character.monsters:
             if mon.is_fainted:
@@ -416,27 +411,7 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
                 screen_w, screen_h = self.client.context.resolution
 
                 # --- Clear old sprites if they exist ---
-                if self.range_icon_sprite:
-                    if self.range_icon_sprite in self.sprites:
-                        self.sprites.remove(self.range_icon_sprite)
-                    self.range_icon_sprite = None
-
-                if self.speed_icon_sprite:
-                    if self.speed_icon_sprite in self.sprites:
-                        self.sprites.remove(self.speed_icon_sprite)
-                    self.speed_icon_sprite = None
-
-                if self.type_icon_sprites:
-                    for spr in self.type_icon_sprites:
-                        if spr in self.sprites:
-                            self.sprites.remove(spr)
-                self.type_icon_sprites = []
-
-                if self.text_sprites:
-                    for spr in self.text_sprites.values():
-                        if spr in self.sprites:
-                            self.sprites.remove(spr)
-                self.text_sprites = {}
+                self._clear_tech_overlay()
 
                 # --- Technique reference ---
                 tech = menu.get_selected_item()
@@ -446,7 +421,7 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
                 # --- Draw type icons ---
                 if technique.types.current:
                     for i, t in enumerate(technique.types.current[:2]):
-                        path = f"gfx/ui/icons/element/{t.name.lower()}_type_small.png"
+                        path = f"gfx/ui/icons/element/{t.slug}_type_small.png"
                         try:
                             icon_surface = load_and_scale(path, self.factor)
                             spr = Sprite()
@@ -568,8 +543,8 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
             # open menu to choose target of technique
             technique = menu_item.game_object
 
-            # allow to choose target if 1 vs 2 or 2 vs 2
-            if len(self.opponents) > 1:
+            # ask the player to pick an enemy only when the technique needs one
+            if len(self.opponents) > 1 and technique.targets_enemy():
                 self.client.push_state(
                     CombatTargetMenuState(
                         client=self.client,
@@ -581,11 +556,10 @@ class MainCombatMenuState(PopUpMenu[MenuGameObj]):
                     )
                 )
             else:
-                player = self.party[0]
                 enemy = self.opponents[0]
                 surface = Surface(self.rect.size)
                 if technique.target["own_monster"]:
-                    mon = MenuItem(surface, None, None, player)
+                    mon = MenuItem(surface, None, None, self.monster)
                 else:
                     mon = MenuItem(surface, None, None, enemy)
                 enqueue_technique(technique, mon)
@@ -655,6 +629,7 @@ class CombatTargetMenuState(Menu[Monster]):
         self._external_on_selection = on_selection
         self._external_is_valid_entry = is_valid_entry
         self.targeting_map: defaultdict[str, list[Monster]] = defaultdict(list)
+        self._crosshairs_sprite: Sprite | None = None
 
         self._create_menu()
 
@@ -663,7 +638,16 @@ class CombatTargetMenuState(Menu[Monster]):
         self.targeting_map.clear()
 
         if self.technique.behaviors.bypasses_selection:
-            yield self._create_menu_item(self.monster)
+            if self.technique.target.get("enemy_monster"):
+                for (
+                    player,
+                    monsters,
+                ) in self.combat_session.field_monsters.get_all_monsters().items():
+                    if player != self.character and monsters:
+                        yield self._create_menu_item(monsters[0])
+                        break
+            else:
+                yield self._create_menu_item(self.monster)
             return
 
         for (
@@ -675,7 +659,10 @@ class CombatTargetMenuState(Menu[Monster]):
             )
             self.targeting_map[targeting_class].extend(monsters)
 
-            if not self.technique.target.get(targeting_class):
+            show = self.technique.target.get(targeting_class)
+            if not show and targeting_class == "enemy_monster":
+                show = self.technique.targets_enemy()
+            if not show:
                 continue
 
             for monster in monsters:
@@ -736,9 +723,13 @@ class CombatTargetMenuState(Menu[Monster]):
         return super().refresh_layout(mutate=mutate)
 
     def _update_borders(self) -> None:
-        """Draws borders around the currently selected monster in 2vs2/1vs2 combat."""
+        """Shows crosshairs over the currently selected monster in 2vs2/1vs2 combat."""
         for sprite in self.menu_items:
             sprite.image.fill((0, 0, 0, 0))
+
+        if self._crosshairs_sprite is not None:
+            self._crosshairs_sprite.kill()
+            self._crosshairs_sprite = None
 
         if selected := self.get_selected_item():
             monster = selected.game_object
@@ -746,16 +737,26 @@ class CombatTargetMenuState(Menu[Monster]):
             if pos is None:
                 return
 
-            selected.image = Surface(selected.rect.size, SRCALPHA)
-            BORDER_OFFSET = self.client.context.scaling.scale_int(12)
-            selected.rect.center = (
-                pos.rect.centerx - BORDER_OFFSET,
-                pos.rect.centery - BORDER_OFFSET,
+            s = self.client.context.scaling.scale_int(64)
+            crosshairs_image = pg_scale(
+                load_image("gfx/ui/combat/crosshairs.png"), (s, s)
             )
-            self.border.draw(selected.image)
+            spr = Sprite()
+            spr.image = crosshairs_image
+            spr.rect = crosshairs_image.get_rect(center=pos.rect.center)
+            self.sprites.add(spr, layer=101)
+            self._crosshairs_sprite = spr
 
             if selected.description:
                 self.dialog.alert(selected.description, self.text_area)
+
+    def update_cursor_visibility(self) -> None:
+        self.hide_cursor()
+
+    def on_open(self) -> None:
+        items = [i for i in self.menu_items if i.enabled]
+        if len(items) == 1:
+            self.on_menu_selection(items[0])
 
     def on_menu_selection_change(self) -> None:
         """Handles border updates when selection changes."""

@@ -6,10 +6,12 @@ effects:
   - positive
   - enemy_monster
 - type: damage
-- type: give
+- type: statchange
   parameters:
-  - focused
   - own_monster
+stat_modifiers:
+  dodge:
+    step: 1
 speed: normal
 potency: 1
 power: 1
@@ -18,8 +20,7 @@ recharge: 1
 slug: feint
 sort: damage
 modifiers: []
-behaviors:
-  bypasses_selection: true
+behaviors: {}
 target:
   enemy_monster: true
   enemy_team: false

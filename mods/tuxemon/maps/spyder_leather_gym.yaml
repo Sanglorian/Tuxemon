@@ -153,6 +153,7 @@ events:
     - translated_dialog spyder_leathergym_punter_win
     - add_monster pickoon,18
     - open_journal pickoon
+    - set_monster_attribute add_monster,acquisition,gifted
     - set_variable leathergym_bet_won:yes
     - set_variable leathergym_bet:null
     - set_variable leathergym_bout_winner:null
@@ -169,6 +170,7 @@ events:
     - translated_dialog spyder_leathergym_punter_win
     - add_monster pickoon,18
     - open_journal pickoon
+    - set_monster_attribute add_monster,acquisition,gifted
     - set_variable leathergym_bet_won:yes
     - set_variable leathergym_bet:null
     - set_variable leathergym_bout_winner:null

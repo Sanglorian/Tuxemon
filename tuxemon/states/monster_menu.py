@@ -23,7 +23,6 @@ from tuxemon.monster.monster import Monster
 from tuxemon.monster.renderer import MonsterRenderer
 from tuxemon.platform.const.graphics import (
     BG_MONSTERS,
-    FONT_SIZE_ARBATA,
     FONT_SIZE_BIGGEST,
     GFX_HP_BAR,
     TRANSPARENT_COLOR,
@@ -166,7 +165,7 @@ class MonsterMenuState(Menu[Monster | None]):
         # Monster names are set in Arbata.
         self.font_filename = self.client.config.locale.arbata_font_file
         super().setup_resources()
-        self.set_font(size=FONT_SIZE_ARBATA)
+        self.set_font(size=self.client.config.locale.arbata_font_size)
 
     def calc_menu_items_rect(self) -> Rect:
         # Slots are placed by SLOT_LAYOUT in screen coordinates.
@@ -846,8 +845,14 @@ class MonsterSlotRenderer:
         self.scaling = context.scaling
         self.font_color = font_color
         self.slot_border = MonsterSlotBorder()
+        # Fonts other than Arbata (e.g. for Chinese) aren't legible at nominal
+        # size, so their names are drawn at screen size, over the scaled slot.
+        self.full_size_names = locale.has_own_font
+        name_size = locale.arbata_font_size
+        if self.full_size_names:
+            name_size = self.scaling.scale_int(name_size)
         self.name_font = Font(
-            fetch_asset("font", locale.arbata_font_file), FONT_SIZE_ARBATA
+            fetch_asset("font", locale.arbata_font_file), name_size
         )
         self.minimal_font = Font(
             fetch_asset("font", locale.minimal_font_file), FONT_SIZE_BIGGEST
@@ -885,15 +890,23 @@ class MonsterSlotRenderer:
 
         surface.fill(TRANSPARENT_COLOR)
         surface.blit(scale_surface(nominal, self.scaling.scale_int(1)), (0, 0))
+        if monster and self.full_size_names:
+            surface.blit(
+                self._render_name(monster),
+                self.scaling.scale_point(box.move(BOX_NAME_POS).topleft),
+            )
+
+    def _render_name(self, monster: Monster) -> Surface:
+        name = " ".join(filter(None, (monster.name, monster.gender_symbol)))
+        return self.name_font.render(name, False, self.font_color)
 
     def _draw_box_contents(
         self, surface: Surface, box: Rect, monster: Monster
     ) -> None:
-        name = " ".join(filter(None, (monster.name, monster.gender_symbol)))
-        surface.blit(
-            self.name_font.render(name, False, self.font_color),
-            box.move(BOX_NAME_POS).topleft,
-        )
+        if not self.full_size_names:
+            surface.blit(
+                self._render_name(monster), box.move(BOX_NAME_POS).topleft
+            )
 
         blit_ink(
             surface,

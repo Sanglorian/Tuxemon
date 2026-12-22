@@ -19,7 +19,6 @@ from tuxemon.menu.input import (
 from tuxemon.menu.interface import MenuItem
 from tuxemon.menu.menu import Menu
 from tuxemon.platform.const import buttons, events, intentions
-from tuxemon.platform.const.graphics import FONT_SIZE_ARBATA
 from tuxemon.session import local_session
 from tuxemon.tools import open_choice_dialog
 from tuxemon.ui.input_display import InputDisplay, InputDisplayConfig
@@ -172,7 +171,7 @@ class InputMenu(Menu[InputMenuObj]):
         # The keyboard is set in Arbata, at the size where it's crisp.
         self.font_filename = self.client.config.locale.arbata_font_file
         super().setup_resources()
-        self.set_font(size=FONT_SIZE_ARBATA)
+        self.set_font(size=self.client.config.locale.arbata_font_size)
 
     def calc_internal_rect(self) -> Rect:
         """The keyboard's area, in nominal pixels."""

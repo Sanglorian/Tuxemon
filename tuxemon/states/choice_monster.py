@@ -34,9 +34,6 @@ if TYPE_CHECKING:
     from tuxemon.base_client import BaseClient
 
 
-# Monster face ("menu") sprites are 24x24 art, shown at nominal scale.
-MONSTER_FACE_SIZE = 24
-
 # Where the menu can be pixel perfect, each monster is a column: its face
 # over "info" and "pick". The columns are this wide (in nominal px), or
 # narrower if that many don't fit across the screen.

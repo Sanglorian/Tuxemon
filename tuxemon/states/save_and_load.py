@@ -16,7 +16,6 @@ from tuxemon.menu.menu import PopUpMenu
 from tuxemon.platform.const import buttons
 from tuxemon.platform.const.graphics import (
     FONT_COLOR,
-    FONT_SIZE_ARBATA,
     FONT_SIZE_BIGGEST,
 )
 from tuxemon.save_system.save_manager import SaveManager
@@ -87,7 +86,7 @@ class PaginatedMenuState(PopUpMenu[None]):
         # Slot labels, player names and times are set in Arbata.
         self.font_filename = self.client.config.locale.arbata_font_file
         super().setup_resources()
-        self.set_font(size=FONT_SIZE_ARBATA)
+        self.set_font(size=self.client.config.locale.arbata_font_size)
 
     def slot_rect(self) -> Rect:
         scale_int = self.client.context.scaling.scale_int

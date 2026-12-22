@@ -412,7 +412,7 @@ class MonsterPlagueHandler:
             message_key = (
                 plague_config.message_user_suppressed or "combat_state_plague1"
             )
-            params = {"target": monster_name}
+            params = {"target": monster_name, "user": monster_name}
             return T.format(message_key, params)
         return None
 

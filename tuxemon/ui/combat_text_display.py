@@ -12,7 +12,7 @@ from pygame.surface import Surface
 
 from tuxemon.graphics import ColorLike, scale_surface
 from tuxemon.sprite import Sprite
-from tuxemon.ui.combat_bar import arbata_font, minimal_font
+from tuxemon.ui.combat_bar import arbata_font, minimal_font, text_unit
 from tuxemon.ui.pixel_text import CAP_REFERENCE, blit_text
 
 logger = logging.getLogger(__name__)
@@ -45,7 +45,10 @@ class CombatTextDisplay:
         self._get_rect = get_rect_func
         self.scale = scaling.scale_int(1)
         self.font_color = font_color
-        self.name_font = arbata_font(locale)
+        # Names in a font other than Arbata are drawn at screen size, straight
+        # onto the HUD (see text_unit).
+        self.name_unit = text_unit(locale, scaling)
+        self.name_font = arbata_font(locale, self.name_unit)
         self.level_font = minimal_font(locale)
 
     def _nominal_pos(self, owner: NPC, *keys: str) -> tuple[int, int]:
@@ -84,11 +87,11 @@ class CombatTextDisplay:
         name_keys = ("hud_name_double",) if is_double else ()
         name_left, cap_top = self._nominal_pos(owner, *name_keys, "hud_name")
         blit_text(
-            nominal,
+            nominal if self.name_unit == 1 else hud.image,
             self.name_font,
             label_data["name"],
-            cap_top=cap_top,
-            left=name_left,
+            cap_top=cap_top * self.name_unit,
+            left=name_left * self.name_unit,
             color=self.font_color,
         )
 
@@ -100,7 +103,7 @@ class CombatTextDisplay:
             level_caps = self.level_font.render(level, False, (0, 0, 0))
             level_top = (
                 cap_top
-                + name_caps.get_bounding_rect().height
+                + name_caps.get_bounding_rect().height // self.name_unit
                 - level_caps.get_bounding_rect().height
             )
             blit_text(

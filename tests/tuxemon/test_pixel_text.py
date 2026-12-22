@@ -8,7 +8,10 @@ from pygame.font import Font
 from pygame.rect import Rect
 from pygame.surface import Surface
 
-from tuxemon.platform.const.graphics import FONT_SIZE_ARBATA
+from tuxemon.platform.const.graphics import (
+    FONT_SIZE_ARBATA,
+    FONT_SIZE_ARBATA_HAN,
+)
 from tuxemon.scaling import DefaultScaling
 from tuxemon.ui.pixel_text import (
     PixelTextArea,
@@ -19,12 +22,19 @@ from tuxemon.ui.pixel_text import (
 )
 
 ARBATA = Path(__file__).parents[2] / "mods/tuxemon/font/Arbata.ttf"
+HAN = ARBATA.with_name("SourceHanSerifCN-Bold.otf")
 BLACK = (0, 0, 0)
 
 
 @pytest.fixture
 def font():
     return Font(str(ARBATA), FONT_SIZE_ARBATA)
+
+
+@pytest.fixture
+def han_font():
+    """The Chinese font at the size it has on a 5x screen."""
+    return Font(str(HAN), FONT_SIZE_ARBATA_HAN * 5)
 
 
 def ink_rows(surface):
@@ -254,3 +264,35 @@ def test_alert_single_page_does_not_wait(font):
     alerts.alert("What will Rockitten do?", area, dialog_speed="max")
     assert not alerts.is_awaiting_advance()
     assert not alerts.is_busy()
+
+
+def test_wrap_text_breaks_between_han_characters(han_font):
+    text = "\u77f3\u5934\u9f99\u4f7f\u7528\u4e86\u653b\u51fb\u3002"
+    width = han_font.size(text[:4])[0]
+    lines = wrap_text(han_font, text, width)
+    assert "".join(lines) == text
+    assert all(han_font.size(line)[0] <= width for line in lines[:-1])
+    # A full stop never starts a line.
+    assert not any(line.startswith("\u3002") for line in lines)
+
+
+def test_area_draws_han_at_screen_size(han_font):
+    area = PixelTextArea(
+        font=han_font,
+        font_color=BLACK,
+        rect=Rect(0, 0, 256 * 5, 36 * 5),
+        scaling=DefaultScaling(5),
+        origin=(8, 8),
+        line_pitch=12,
+        max_width=240,
+        max_lines=2,
+        unit=5,
+    )
+    assert area.scale == 1
+    area.animated = False
+    area.text = "\u77f3\u5934\u9f99" * 14
+    ink = area.image.get_bounding_rect()
+    assert area.image.get_size() == (256 * 5, 36 * 5)
+    assert ink.width > 200 * 5
+    assert ink.right <= 249 * 5
+    assert ink.bottom <= 36 * 5

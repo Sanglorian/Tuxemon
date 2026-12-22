@@ -74,7 +74,7 @@ from tuxemon.technique.technique import Technique
 from tuxemon.tools import assert_never, show_nickname_prompt
 from tuxemon.ui.combat_bar import BAR_RECT, make_bar_text_area
 from tuxemon.ui.combat_notifier import CombatNotifier, TextAnimationManager
-from tuxemon.ui.continue_prompt import ContinuePrompt
+from tuxemon.ui.continue_prompt import ContinuePrompt, prompt_font
 from tuxemon.ui.graphic_box import GraphicBox
 from tuxemon.ui.method_animation import MethodAnimationCache
 from tuxemon.ui.text_alignment import HorizontalAlignment
@@ -186,7 +186,7 @@ class CombatState(CombatAnimations):
         self.text_anim.wait_for_input = True
         self.create_combat_dialog()
         self.continue_prompt = ContinuePrompt(
-            font=self.text_area.font,
+            font=prompt_font(),
             scale=self.client.context.scaling.scale_int(1),
         )
         self.sprites.add(
@@ -248,7 +248,7 @@ class CombatState(CombatAnimations):
 
     def is_awaiting_player(self) -> bool:
         """Whether the battle dialog is waiting for the action button: a
-        page to turn, or (with click-to-continue) a line to move on from."""
+        page to turn, or a line to move on from."""
         if self.dialog.is_awaiting_advance():
             # Only this dialog's pages: menus show text of their own.
             return self.dialog.active_text_area() is self.text_area

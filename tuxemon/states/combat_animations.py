@@ -17,7 +17,7 @@ from pygame.rect import Rect
 from pygame.surface import Surface
 from pygame.transform import flip as pg_flip
 
-from tuxemon import graphics
+from tuxemon import graphics, surfanim
 from tuxemon.animation import Animation, ScheduleType
 from tuxemon.combat.utils import build_hud_text
 from tuxemon.constants.paths import mods_folder
@@ -49,6 +49,10 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 HUD_LAYER = 100
+
+# How far above the base of the capture animation the small ball rests, in
+# nominal pixels.
+BALL_REST_RISE = 3
 
 # Timings of the HUD slide-in played when a monster is sent out. Status icons
 # sit at the HUD's resting position, so they are only shown once the HUD has
@@ -96,6 +100,42 @@ EXP_BAR_SETTLE = _settle_fraction(EXP_BAR_TRANSITION)
 
 def toggle_visible(sprite: Sprite) -> None:
     sprite.toggle_visible()
+
+
+class GridPosition:
+    """
+    A sprite's top left corner in nominal pixels, applied snapped to whole
+    nominal pixels.
+
+    Animate ``x`` and ``y`` (which may be fractional mid-tween) and schedule
+    apply on each update, so the sprite only ever stops on the pixel grid.
+    """
+
+    def __init__(self, sprite: Sprite, scale: int) -> None:
+        self.sprite = sprite
+        self.scale = scale
+        self.x = sprite.rect.x / scale
+        self.y = sprite.rect.y / scale
+
+    @property
+    def width(self) -> int:
+        return self.sprite.rect.width // self.scale
+
+    @property
+    def height(self) -> int:
+        return self.sprite.rect.height // self.scale
+
+    def centre_on(self, x: int, y: int) -> None:
+        """Place the sprite's centre at (x, y), in nominal pixels."""
+        self.x = x - self.width // 2
+        self.y = y - self.height // 2
+        self.apply()
+
+    def apply(self) -> None:
+        self.sprite.rect.topleft = (
+            round(self.x) * self.scale,
+            round(self.y) * self.scale,
+        )
 
 
 class CombatAnimations(Menu[None], ABC):
@@ -216,44 +256,37 @@ class CombatAnimations(Menu[None], ABC):
         )
         feet = self.hud_manager.get_feet_position(npc, monster)
 
-        # Load and scale capture device sprite
-        capdev = self.load_sprite(f"gfx/items/{monster.capture_device}.png")
-        graphics.scale_sprite(capdev, 0.4)
-        capdev.rect.center = (feet[0], feet[1] - self.scale_int(60))
+        # The thrown ball: the environment's party icon, drawn at its native
+        # size and moved in whole nominal pixels.
+        scale = self.scale_int(1)
+        capdev = self.load_sprite(
+            self.env.get_battle_graphics().icons.icon_alive
+        )
+        ball = GridPosition(capdev, scale)
+        feet_x, feet_y = feet[0] // scale, feet[1] // scale
+        ball.centre_on(feet_x, feet_y - 60)
 
-        # Animate capture device falling
+        # Fall so the ball's bottom rests on the feet, where the bottom of
+        # the opening animation's ball is.
         fall_time = 0.7
-        animate_fall = partial(
-            self.animate,
+        fall = self.animate(
+            ball,
+            y=feet_y - ball.height,
             duration=fall_time,
-            transition="out_quad",
+            transition="in_back",
         )
-        animate_fall(capdev.rect, bottom=feet[1], transition="in_back")
-        animate_fall(capdev, rotation=720, initial=0)
-
-        # Animate capture device fading away
-        delay = fall_time + 0.6
-        fade_duration = 0.9
-        h = capdev.rect.height
-        animate_fade = partial(
-            self.animate, duration=fade_duration, delay=delay
-        )
-        animate_fade(capdev, width=1, height=h * 1.5)
-        animate_fade(capdev.rect, y=-self.scale_int(14), relative=True)
-
-        # Convert capture device sprite for easy fading
-        def convert_sprite() -> None:
-            capdev.image = graphics.convert_alpha_to_colorkey(capdev.image)
-            self.animate(
-                capdev.image,
-                set_alpha=0,
-                initial=255,
-                duration=fade_duration,
+        fall.schedule(ball.apply, ScheduleType.ON_UPDATE)
+        # Two turns, in quarter turns, which rotate the icon without
+        # resampling it.
+        for turn in range(1, 9):
+            self.task(
+                partial(setattr, capdev, "rotation", turn * 90 % 360),
+                interval=turn * fall_time / 8,
             )
 
-        self.task(convert_sprite, interval=delay)
-        # Gone once faded: the battle waits on this, so no later.
-        self.task(capdev.kill, interval=delay + fade_duration)
+        # The opening animation takes over from the ball.
+        open_time = 1.3
+        self.task(capdev.kill, interval=open_time)
 
         # Load monster sprite and set final position
         renderer = MonsterRenderer(monster, scale=self.factor)
@@ -277,8 +310,8 @@ class CombatAnimations(Menu[None], ABC):
         # Play capture device opening animation
         assert sprite.animation
         sprite.rect.midbottom = feet
-        self.task(sprite.animation.play, interval=1.3)
-        self.task(partial(self.sprites.add, sprite), interval=1.3)
+        self.task(sprite.animation.play, interval=open_time)
+        self.task(partial(self.sprites.add, sprite), interval=open_time)
 
         # Load and play combat call sound
         sound, volume = renderer.get_combat_sound()
@@ -984,6 +1017,10 @@ class CombatAnimations(Menu[None], ABC):
         """
         Animation for throwing the item.
 
+        The item is drawn at its native size and moved in whole nominal
+        pixels, from the top left corner of the screen until its centre is
+        on the monster's centre.
+
         Parameters:
             monster: The monster being targeted.
             item: The item thrown at the monster.
@@ -994,14 +1031,22 @@ class CombatAnimations(Menu[None], ABC):
         monster_sprite = self.sprite_map.get_sprite(monster)
         if monster_sprite is None:
             raise KeyError(f"Sprite not found for entity: {monster.name}")
+        scale = self.scale_int(1)
         sprite = self.load_sprite(item.sprite)
-        animate = partial(
-            self.animate, sprite.rect, transition="in_quad", duration=1.0
+        position = GridPosition(sprite, scale)
+        position.centre_on(0, 0)
+        target_x, target_y = (
+            monster_sprite.rect.centerx // scale - position.width // 2,
+            monster_sprite.rect.centery // scale - position.height // 2,
         )
-        graphics.scale_sprite(sprite, 0.4)
-        sprite.rect.center = self.scale_int(0), self.scale_int(0)
-        animate(x=monster_sprite.rect.centerx)
-        animate(y=monster_sprite.rect.centery)
+        flight = self.animate(
+            position,
+            x=target_x,
+            y=target_y,
+            transition="in_quad",
+            duration=1.0,
+        )
+        flight.schedule(position.apply, ScheduleType.ON_UPDATE)
         return sprite
 
     def animate_capture_monster(
@@ -1029,47 +1074,92 @@ class CombatAnimations(Menu[None], ABC):
         if monster_sprite is None:
             raise KeyError(f"Sprite not found for entity: {monster.name}")
 
-        capdev = self.animate_throwing(monster, item)
+        # The full-size item sprite is thrown; the capture animation
+        # replaces it on impact.
+        thrown = self.animate_throwing(monster, item)
         hit_time = 1.0
         self.task(partial(toggle_visible, monster_sprite), interval=hit_time)
-
-        if sprite.animation:
-            self.task(sprite.animation.play, interval=hit_time)
-            self.task(partial(self.sprites.add, sprite), interval=hit_time)
+        self.task(thrown.kill, interval=hit_time)
 
         sprite.rect.midbottom = monster_sprite.rect.midbottom
+        scale = self.scale_int(1)
 
-        def shake_up() -> Animation:
-            return self.animate(
-                capdev.rect,
-                y=self.scale_int(3),
-                relative=True,
-                duration=0.1,
-                transition="in_quad",
+        # The ball that sits at the feet and shakes: the environment's party
+        # icon, at its native size, shown once the capture animation ends.
+        capdev = self.load_sprite(
+            self.env.get_battle_graphics().icons.icon_alive
+        )
+        capdev.visible = False
+
+        def settle() -> None:
+            """Put the small ball at its resting place, a little above the
+            base of the capture animation, ready to be shown."""
+            position = GridPosition(capdev, scale)
+            feet_x, feet_y = monster_sprite.rect.midbottom
+            position.x = feet_x // scale - position.width // 2
+            position.y = feet_y // scale - position.height - BALL_REST_RISE
+            position.apply()
+            self.sprites.add(sprite)
+
+        self.task(settle, interval=hit_time)
+
+        anim_time = 0.0
+        if sprite.animation:
+            loops = max(sprite.animation.loop, 0) + 1
+            anim_time = (
+                sprite.animation.duration * loops / sprite.animation.rate
             )
+        landed_time = hit_time + anim_time
 
-        def shake_down() -> Animation:
-            return self.animate(
-                capdev.rect,
-                y=-self.scale_int(6),
-                relative=True,
-                duration=0.2,
-                transition="in_quad",
-            )
+        # On impact the capture animation plays backwards, closing into the
+        # ball; when it ends it is removed, leaving the thrown ball.
+        def play_reversed() -> None:
+            if sprite.animation:
+                sprite.animation.stop()
+                sprite.animation.play_mode = surfanim.PlayMode.BACKWARD
+                sprite.animation.play()
 
-        def shake_up2() -> Animation:
-            return self.animate(
-                capdev.rect,
-                y=self.scale_int(3),
-                relative=True,
-                duration=0.1,
-                transition="in_quad",
-            )
+        def end_reversed() -> None:
+            self.sprites.remove(sprite)
+            if sprite.animation:
+                # The animation is shared with the breakout and the
+                # send-out, which play it forwards from the start. Its clock
+                # stops while it is off screen, so stop it to have the next
+                # play start over.
+                sprite.animation.stop()
+                sprite.animation.play_mode = surfanim.PlayMode.FORWARD
 
+        self.task(play_reversed, interval=hit_time)
+        self.task(end_reversed, interval=landed_time)
+        self.task(
+            partial(setattr, capdev, "visible", True), interval=landed_time
+        )
+
+        def shake(dy: int, duration: float) -> Callable[[], Animation]:
+            """Move the ball dy nominal px, in whole pixels."""
+
+            def start() -> Animation:
+                position = GridPosition(capdev, scale)
+                ani = self.animate(
+                    position,
+                    y=dy,
+                    relative=True,
+                    duration=duration,
+                    transition="in_quad",
+                )
+                ani.schedule(position.apply, ScheduleType.ON_UPDATE)
+                return ani
+
+            return start
+
+        # The ball shakes in its resting place.
+        shake_start = max(1.8, landed_time)
         for i in range(num_shakes):
-            start = 1.8 + i * 1.0
             self.chain_animations(
-                shake_up, shake_down, shake_up2, start_delay=start
+                shake(3, 0.1),
+                shake(-6, 0.2),
+                shake(3, 0.1),
+                start_delay=shake_start + i * 1.0,
             )
 
         breakout_time = 1.8 + num_shakes * 1.0
@@ -1119,6 +1209,7 @@ class CombatAnimations(Menu[None], ABC):
                 )
 
             def capture_capsule() -> None:
+                self.sprites.add(sprite)
                 if sprite.animation:
                     sprite.animation.play()
                 capdev.kill()

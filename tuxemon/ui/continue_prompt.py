@@ -7,22 +7,26 @@ battle waits for the player to press the action button.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from pygame import SRCALPHA
+from pygame.font import Font
 from pygame.surface import Surface
 
+from tuxemon.constants.asset_loader import fetch_asset
 from tuxemon.graphics import scale_surface
+from tuxemon.platform.const.graphics import FONT_SIZE_ARBATA
 from tuxemon.sprite import Sprite
 from tuxemon.ui.combat_bar import PROMPT_BOTTOMRIGHT, PROMPT_COLOR
 
-if TYPE_CHECKING:
-    from pygame.font import Font
-
 # Arbata's circled A, standing for the action button.
 PROMPT_GLYPH = "\u24b6"
+PROMPT_FONT = "Arbata.ttf"
 # Seconds the prompt takes to fade in once a line is waiting.
 PROMPT_FADE_TIME = 0.4
+
+
+def prompt_font() -> Font:
+    """Arbata, whatever the locale: only its Ⓐ is used."""
+    return Font(fetch_asset("font", PROMPT_FONT), FONT_SIZE_ARBATA)
 
 
 class ContinuePrompt(Sprite):

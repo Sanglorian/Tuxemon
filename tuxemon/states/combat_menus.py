@@ -45,6 +45,7 @@ from tuxemon.ui.combat_bar import (
     bar_font,
     make_bar_text_area,
     minimal_font,
+    text_unit,
 )
 from tuxemon.ui.graphic_box import GraphicBox
 from tuxemon.ui.pixel_text import blit_text, cap_offset, render_label
@@ -100,13 +101,18 @@ class BarGridMenu(Menu[ItemT]):
         arrow.y_offset = (
             arrow.rect.height // 2
             - scale_int(CURSOR_RAISE)
-            + scale_int(self.label_cap_row)
-            - scale_int(self.label_font.get_height()) // 2
+            + self.label_cap_row * self.label_scale
+            - self.label_font.get_height() * self.label_scale // 2
         )
 
     def setup_resources(self) -> None:
         super().setup_resources()
-        self.label_font: Font = bar_font(self.client.config.locale)
+        locale = self.client.config.locale
+        scaling = self.client.context.scaling
+        unit = text_unit(locale, scaling)
+        self.label_font: Font = bar_font(locale, unit)
+        # How much labels are scaled up once drawn.
+        self.label_scale = scaling.scale_int(1) // unit
         self.label_cap_row = cap_offset(self.label_font)
 
     def render_label(
@@ -116,7 +122,7 @@ class BarGridMenu(Menu[ItemT]):
             self.label_font,
             text,
             color or self.font_color,
-            self.client.context.scaling.scale_int(1),
+            self.label_scale,
         )
 
     def calc_menu_items_rect(self) -> Rect:
@@ -133,9 +139,8 @@ class BarGridMenu(Menu[ItemT]):
                 f"not {len(items)}"
             )
         for item, (left, cap_top) in zip(items, self.cells):
-            item.rect.topleft = scale_point(
-                (left, cap_top - self.label_cap_row)
-            )
+            x, y = scale_point((left, cap_top))
+            item.rect.topleft = (x, y - self.label_cap_row * self.label_scale)
 
     def change_selection(self, index: int, animate: bool = True) -> None:
         # The cursor jumps, so it never stops between pixels.

@@ -10,6 +10,7 @@ whole, so every glyph pixel lands on a whole block of screen pixels.
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 from pygame import SRCALPHA
@@ -30,6 +31,14 @@ CAP_REFERENCE = "H"
 # shadow: down, down and right, and right, as for the dialogue box. The
 # shadow stays on the pixel grid and has no gaps along diagonal strokes.
 SHADOW_OFFSETS = ((0, 1), (1, 1), (1, 0))
+# Splits a word where a line may break. Chinese and Japanese don't put spaces
+# between words, so a line may break after any of their characters, but not
+# before closing punctuation.
+_CLOSING = (
+    "\u3001\u3002\u300d\u300f\uff01\uff09\uff0c\uff0e\uff1a\uff1b\uff1f\u30fc"
+)
+_HAN = "\u3000-\u30ff\u3400-\u9fff\uff00-\uffef"
+BREAKABLE = re.compile(f"[{_HAN}][{_CLOSING}]*|[^{_HAN}]+")
 
 
 class LetterSpacedFont(Font):
@@ -167,7 +176,8 @@ def wrap_text(font: Font, text: str, max_width: int) -> list[str]:
     Explicit newlines start a new line. Blank lines (empty or only spaces)
     at the start and end are dropped: combat messages are built up as
     "\n" + line, so they often start with one. A word wider than a whole
-    line is left on a line of its own.
+    line is left on a line of its own, unless it is Chinese or Japanese,
+    which can break between characters.
     """
     paragraphs = text.split("\n")
     while paragraphs and not paragraphs[0].strip():
@@ -178,12 +188,15 @@ def wrap_text(font: Font, text: str, max_width: int) -> list[str]:
     for paragraph in paragraphs or [""]:
         line = ""
         for word in paragraph.split(" "):
-            candidate = f"{line} {word}" if line else word
-            if line and font.size(candidate)[0] > max_width:
-                lines.append(line)
-                line = word
-            else:
-                line = candidate
+            gap = " "
+            for piece in BREAKABLE.findall(word) or [""]:
+                candidate = f"{line}{gap}{piece}" if line else piece
+                gap = ""
+                if line and font.size(candidate)[0] > max_width:
+                    lines.append(line)
+                    line = piece
+                else:
+                    line = candidate
         lines.append(line)
     return lines
 
@@ -199,6 +212,9 @@ class PixelTextArea(TextArea):
 
     The text has the dialogue box's drop shadow (see SHADOW_OFFSETS), in
     ``font_shadow``.
+
+    ``unit`` is the size of a nominal px in ``font``'s text: 1 for the pixel
+    fonts, or the screen's scale for a font drawn at screen size.
     """
 
     def __init__(
@@ -212,6 +228,7 @@ class PixelTextArea(TextArea):
         max_width: int,
         max_lines: int,
         font_shadow: ColorLike = FONT_SHADOW_COLOR,
+        unit: int = 1,
     ) -> None:
         super().__init__(
             font=font,
@@ -220,10 +237,11 @@ class PixelTextArea(TextArea):
             scaling=scaling,
             font_shadow=font_shadow,
         )
-        self.scale = scaling.scale_int(1)
-        self.origin = origin
-        self.line_pitch = line_pitch
-        self.max_width = max_width
+        self.unit = unit
+        self.scale = scaling.scale_int(1) // unit
+        self.origin = (origin[0] * unit, origin[1] * unit)
+        self.line_pitch = line_pitch * unit
+        self.max_width = max_width * unit
         self.max_lines = max_lines
         self._lines: list[str] = []
         self._shown = 0
@@ -293,7 +311,9 @@ class PixelTextArea(TextArea):
             y = top + row * self.line_pitch - rows_above_caps
             shadow = self.font.render(text, False, self.font_shadow)
             for dx, dy in SHADOW_OFFSETS:
-                nominal.blit(shadow, (x + dx, y + dy))
-            nominal.blit(self.font.render(text, False, self.font_color), (x, y))
+                nominal.blit(shadow, (x + dx * self.unit, y + dy * self.unit))
+            nominal.blit(
+                self.font.render(text, False, self.font_color), (x, y)
+            )
 
         self.image = scale_surface(nominal, self.scale)

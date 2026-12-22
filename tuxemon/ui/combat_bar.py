@@ -18,7 +18,7 @@ from pygame.rect import Rect
 
 from tuxemon.constants.asset_loader import fetch_asset
 from tuxemon.graphics import ColorLike
-from tuxemon.platform.const.graphics import FONT_SIZE_ARBATA, FONT_SIZE_BIGGEST
+from tuxemon.platform.const.graphics import FONT_SIZE_BIGGEST
 from tuxemon.ui.pixel_text import LetterSpacedFont, PixelTextArea
 
 if TYPE_CHECKING:
@@ -69,17 +69,32 @@ def bar_cells(columns: tuple[int, int]) -> list[tuple[int, int]]:
     return [(left, top) for top in BAR_ROWS for left in columns]
 
 
-def arbata_font(locale: LocaleConfig) -> Font:
-    """Arbata at its design size, for drawing at nominal size."""
-    return Font(fetch_asset("font", locale.arbata_font_file), FONT_SIZE_ARBATA)
+def text_unit(locale: LocaleConfig, scaling: ScalingStrategy) -> int:
+    """
+    The size of a nominal px in the locale's text, before it is scaled up.
+
+    Arbata is drawn at nominal size and scaled up whole, so 1. Fonts for
+    other scripts (e.g. Chinese) aren't legible that small, so they are drawn
+    at screen size and not scaled up.
+    """
+    return scaling.scale_int(1) if locale.has_own_font else 1
 
 
-def bar_font(locale: LocaleConfig) -> Font:
-    """Arbata at its design size, with the bar's letter spacing."""
+def arbata_font(locale: LocaleConfig, unit: int = 1) -> Font:
+    """Arbata (or the locale's own font) at its design size, times ``unit``
+    (see text_unit)."""
+    return Font(
+        fetch_asset("font", locale.arbata_font_file),
+        locale.arbata_font_size * unit,
+    )
+
+
+def bar_font(locale: LocaleConfig, unit: int = 1) -> Font:
+    """As arbata_font, with the bar's letter spacing if it is Arbata."""
     return LetterSpacedFont(
         fetch_asset("font", locale.arbata_font_file),
-        FONT_SIZE_ARBATA,
-        letter_spacing=BAR_LETTER_SPACING,
+        locale.arbata_font_size * unit,
+        letter_spacing=0 if locale.has_own_font else BAR_LETTER_SPACING,
     )
 
 
@@ -96,8 +111,9 @@ def make_bar_text_area(
     scaling: ScalingStrategy,
 ) -> PixelTextArea:
     """A text area over the whole bar, typing on the bar's two rows."""
+    unit = text_unit(locale, scaling)
     return PixelTextArea(
-        font=bar_font(locale),
+        font=bar_font(locale, unit),
         font_color=font_color,
         rect=Rect(scaling.scale_tuple(BAR_RECT)),
         scaling=scaling,
@@ -105,4 +121,5 @@ def make_bar_text_area(
         line_pitch=LINE_PITCH,
         max_width=DIALOG_WIDTH,
         max_lines=len(BAR_ROWS),
+        unit=unit,
     )

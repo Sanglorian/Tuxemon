@@ -17947,7 +17947,7 @@ msgstr "Shaft promotional video on TuxTube."
 
 msgid "spyder_leathershaft2_papers"
 msgstr ""
-"This leaflet from Shaft aims to gain the trust of the Fondent's people."
+"This leaflet from Shaft aims to gain the trust of Fondent's people."
 
 msgid "spyder_leathershaft2_skeptic"
 msgstr ""

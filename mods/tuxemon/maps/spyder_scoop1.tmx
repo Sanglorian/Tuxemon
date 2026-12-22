@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" compressionlevel="0" width="21" height="15" tilewidth="16" tileheight="16" infinite="0" nextlayerid="7" nextobjectid="76">
+<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" compressionlevel="0" width="21" height="15" tilewidth="16" tileheight="16" infinite="0" nextlayerid="7" nextobjectid="77">
  <properties>
   <property name="edges" value="clamped"/>
   <property name="inside" type="bool" value="true"/>
@@ -70,6 +70,14 @@
    <properties>
     <property name="act1" value="create_npc spyder_scoop_lanth,0,4"/>
     <property name="cond1" value="not char_exists spyder_scoop_lanth"/>
+    <property name="cond2" value="not battle_outcome player,won,spyder_scoop_lanth"/>
+   </properties>
+  </object>
+  <object id="76" name="Create Lanth - Beaten" type="event" x="16" y="80" width="16" height="16">
+   <properties>
+    <property name="act1" value="create_npc spyder_scoop_lanth,1,5"/>
+    <property name="cond1" value="not char_exists spyder_scoop_lanth"/>
+    <property name="cond2" value="is battle_outcome player,won,spyder_scoop_lanth"/>
    </properties>
   </object>
   <object id="47" name="Talk Lanth" type="event" x="0" y="64" width="16" height="16">
@@ -78,7 +86,8 @@
     <property name="act2" value="add_monster mrmoswitch,40,spyder_scoop_lanth,5,10"/>
     <property name="act3" value="add_monster picc,40,spyder_scoop_lanth,5,10"/>
     <property name="act4" value="start_battle player,spyder_scoop_lanth"/>
-    <property name="act5" value="translated_dialog spyder_scoop_lanth2"/>
+    <property name="act5" value="char_position spyder_scoop_lanth,1,5"/>
+    <property name="act6" value="translated_dialog spyder_scoop_lanth2"/>
     <property name="behav1" value="talk spyder_scoop_lanth"/>
     <property name="cond1" value="not battle_outcome player,won,spyder_scoop_lanth"/>
    </properties>
@@ -191,7 +200,8 @@
     <property name="act6" value="add_monster mrmoswitch,40,spyder_scoop_lanth,5,10"/>
     <property name="act7" value="add_monster picc,40,spyder_scoop_lanth,5,10"/>
     <property name="act8" value="start_battle player,spyder_scoop_lanth"/>
-    <property name="act9" value="translated_dialog spyder_scoop_lanth2"/>
+    <property name="act9" value="char_position spyder_scoop_lanth,1,5"/>
+    <property name="act10" value="translated_dialog spyder_scoop_lanth2"/>
     <property name="cond1" value="not battle_outcome player,won,spyder_scoop_lanth"/>
     <property name="cond2" value="is char_at player"/>
     <property name="cond3" value="not char_defeated player"/>

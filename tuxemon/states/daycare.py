@@ -90,9 +90,20 @@ class DaycareState(PygameMenuState):
                 client=self.client,
                 monsters=self.character.party.monsters,
                 on_selection=self._add_parent_callback,
+                is_valid_entry=self._can_be_left,
             )
         )
         menu.escape_key_exits = False
+
+    def _can_be_left(self, monster: Monster | None) -> bool:
+        """Whether someone who can fight stays behind, as with the kennel."""
+        if monster is None:
+            return False
+        return any(
+            not other.is_fainted
+            for other in self.character.party.monsters
+            if other is not monster
+        )
 
     def _add_parent_callback(self, item: MenuItem[Monster | None]) -> None:
         monster = item.game_object if item else None
@@ -291,7 +302,9 @@ class DaycareState(PygameMenuState):
         self._space(menu, 20)
 
         # Add parent
-        if parent_count < max_count:
+        if parent_count < max_count and any(
+            self._can_be_left(m) for m in self.character.party.monsters
+        ):
             menu.add.button(
                 T.translate("menu_daycare_add"),
                 self.add_parent,

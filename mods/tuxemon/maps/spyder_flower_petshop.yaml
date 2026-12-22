@@ -64,7 +64,7 @@ events:
     - set_variable shows_vividactil:yes
     - set_variable check_vivipere_morph:no
     conditions:
-    - is variable_set check_vividactil_morph:yes
+    - is variable_set check_vivipere_morph:yes
     - is has_monster player,vividactil
     - not variable_set shows_vividactil:yes
     type: event
@@ -77,7 +77,7 @@ events:
     - set_variable shows_viviphyta:yes
     - set_variable check_vivipere_morph:no
     conditions:
-    - is variable_set check_viviphyta_morph:yes
+    - is variable_set check_vivipere_morph:yes
     - is has_monster player,viviphyta
     - not variable_set shows_viviphyta:yes
     type: event
@@ -88,8 +88,9 @@ events:
     - set_monster_attribute add_monster,acquisition,gifted
     - translated_dialog vivipere,,center,center,center
     - set_variable shows_vivisource:yes
+    - set_variable check_vivipere_morph:no
     conditions:
-    - is variable_set check_vivisource_morph:yes
+    - is variable_set check_vivipere_morph:yes
     - is has_monster player,vivisource
     - not variable_set shows_vivisource:yes
     type: event
@@ -102,7 +103,7 @@ events:
     - set_variable shows_viviteel:yes
     - set_variable check_vivipere_morph:no
     conditions:
-    - is variable_set check_viviteel_morph:yes
+    - is variable_set check_vivipere_morph:yes
     - is has_monster player,viviteel
     - not variable_set shows_viviteel:yes
     type: event
@@ -115,7 +116,7 @@ events:
     - set_variable shows_vivitrans:yes
     - set_variable check_vivipere_morph:no
     conditions:
-    - is variable_set check_vivitrans_morph:yes
+    - is variable_set check_vivipere_morph:yes
     - is has_monster player,vivitrans
     - not variable_set shows_vivitrans:yes
     type: event
@@ -128,7 +129,7 @@ events:
     - set_variable shows_vivitron:yes
     - set_variable check_vivipere_morph:no
     conditions:
-    - is variable_set check_vivitron_morph:yes
+    - is variable_set check_vivipere_morph:yes
     - is has_monster player,vivitron
     - not variable_set shows_vivitron:yes
     type: event

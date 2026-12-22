@@ -48,8 +48,8 @@
  <objectgroup color="#ffff00" id="4" name="Events">
   <object id="148" name="Play Music" type="event" x="0" y="0" width="16" height="16">
    <properties>
-    <property name="act1" value="play_music lunar_joyride.mp3"/>
-    <property name="cond1" value="not music_playing lunar_joyride.mp3"/>
+    <property name="act1" value="play_music music_lunar_joyride"/>
+    <property name="cond1" value="not music_playing music_lunar_joyride"/>
    </properties>
   </object>
   <object id="160" name="Teleport to Dryad 1" type="event" x="528" y="624" width="16" height="16">

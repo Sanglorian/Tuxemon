@@ -59,7 +59,12 @@
   <object id="28" type="collision" x="176" y="176" width="16" height="16"/>
  </objectgroup>
  <objectgroup color="#ffff00" id="6" name="Event">
-  <object id="1" name="Play Music" type="event" x="0" y="0" width="16" height="16"/>
+  <object id="1" name="Play Music" type="event" x="0" y="0" width="16" height="16">
+   <properties>
+    <property name="act1" value="play_music music_omnichannel"/>
+    <property name="cond1" value="not music_playing music_omnichannel"/>
+   </properties>
+  </object>
   <object id="2" name="Teleport to Scoop 3" type="event" x="144" y="336" width="16" height="16">
    <properties>
     <property name="act1" value="transition_teleport player,spyder_scoop3.tmx,5,3,0.3"/>

@@ -163,8 +163,10 @@
     <property name="act05" value="unlock_controls"/>
     <property name="act06" value="add_monster grintrock,50,spyder_walled_musa,5,10"/>
     <property name="act07" value="add_monster grinflare,50,spyder_walled_musa,5,10"/>
-    <property name="act08" value="start_battle player,spyder_walled_musa"/>
-    <property name="act09" value="char_talk spyder_walled_musa,post_battle_lose"/>
+    <property name="act08" value="set_variable walledtalking:yes"/>
+    <property name="act09" value="start_battle player,spyder_walled_musa"/>
+    <property name="act10" value="char_talk spyder_walled_musa,post_battle_lose"/>
+    <property name="act11" value="set_variable walledtalking:no"/>
     <property name="cond1" value="not battle_outcome player,won,spyder_walled_musa"/>
     <property name="cond2" value="is char_at player"/>
     <property name="cond3" value="not char_defeated player"/>
@@ -179,8 +181,10 @@
     <property name="act05" value="unlock_controls"/>
     <property name="act06" value="add_monster statursus,50,spyder_walled_augustus,5,10"/>
     <property name="act07" value="add_monster spycozeus,50,spyder_walled_augustus,5,10"/>
-    <property name="act08" value="start_battle player,spyder_walled_augustus"/>
-    <property name="act09" value="char_talk spyder_walled_augustus,post_battle_lose"/>
+    <property name="act08" value="set_variable walledtalking:yes"/>
+    <property name="act09" value="start_battle player,spyder_walled_augustus"/>
+    <property name="act10" value="char_talk spyder_walled_augustus,post_battle_lose"/>
+    <property name="act11" value="set_variable walledtalking:no"/>
     <property name="cond1" value="not battle_outcome player,won,spyder_walled_augustus"/>
     <property name="cond2" value="is char_at player"/>
     <property name="cond3" value="not char_defeated player"/>
@@ -251,6 +255,8 @@
     <property name="cond1" value="not battle_outcome player,won,spyder_walled_midas"/>
     <property name="cond2" value="is battle_outcome player,won,spyder_walled_musa"/>
     <property name="cond3" value="is battle_outcome player,won,spyder_walled_augustus"/>
+    <property name="cond4" value="not variable_set walledtalking:yes"/>
+    <property name="cond5" value="not char_defeated player"/>
    </properties>
   </object>
   <object id="78" name="Talk Billie" type="event" x="192" y="192" width="16" height="16">
@@ -267,6 +273,7 @@
     <property name="act99" value="unlock_controls"/>
     <property name="cond1" value="is battle_outcome player,won,spyder_walled_midas"/>
     <property name="cond2" value="not variable_set walledbillie:yes"/>
+    <property name="cond3" value="not char_exists spyder_walled_midas"/>
    </properties>
   </object>
   <object id="79" name="Post Talk rufus" type="event" x="144" y="240" width="16" height="16">

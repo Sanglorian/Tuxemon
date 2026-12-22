@@ -240,7 +240,7 @@
     <property name="act1" value="translated_dialog spyder_greenwash_fossilisator2"/>
     <property name="act2" value="translated_dialog spyder_greenwash_fossilisator3"/>
     <property name="act3" value="translated_dialog_choice yes:no,rhincus_choice"/>
-    <property name="act4" value="set_variable trigger_fossilator:no"/>
+    <property name="act4" value="set_variable trigger_fossilisator:no"/>
     <property name="cond1" value="is variable_set trigger_fossilisator:yes"/>
     <property name="cond2" value="is has_item player,rhincus_fossil"/>
     <property name="cond3" value="not has_item player,shammer_fossil"/>
@@ -253,7 +253,7 @@
     <property name="act1" value="translated_dialog spyder_greenwash_fossilisator2"/>
     <property name="act2" value="translated_dialog spyder_greenwash_fossilisator5"/>
     <property name="act3" value="translated_dialog_choice yes:no,shammer_choice"/>
-    <property name="act4" value="set_variable trigger_fossilator:no"/>
+    <property name="act4" value="set_variable trigger_fossilisator:no"/>
     <property name="cond1" value="is variable_set trigger_fossilisator:yes"/>
     <property name="cond2" value="is has_item player,shammer_fossil"/>
     <property name="cond3" value="not has_item player,rhincus_fossil"/>
@@ -265,7 +265,7 @@
    <properties>
     <property name="act1" value="translated_dialog spyder_greenwash_fossilisator2"/>
     <property name="act2" value="translated_dialog spyder_greenwash_fossilisator7"/>
-    <property name="act4" value="set_variable trigger_fossilator:no"/>
+    <property name="act4" value="set_variable trigger_fossilisator:no"/>
     <property name="cond1" value="not has_item player,rhincus_fossil"/>
     <property name="cond2" value="not has_item player,shammer_fossil"/>
     <property name="cond3" value="not has_item player,petrified_dung"/>
@@ -277,7 +277,7 @@
     <property name="act1" value="translated_dialog spyder_greenwash_fossilisator2"/>
     <property name="act2" value="translated_dialog spyder_greenwash_fossilisator10"/>
     <property name="act3" value="translated_dialog_choice yes:no,coproblight_choice"/>
-    <property name="act4" value="set_variable trigger_fossilator:no"/>
+    <property name="act4" value="set_variable trigger_fossilisator:no"/>
     <property name="cond1" value="is variable_set trigger_fossilisator:yes"/>
     <property name="cond2" value="is has_item player,petrified_dung"/>
     <property name="cond3" value="not has_item player,rhincus_fossil"/>
@@ -303,7 +303,7 @@
     <property name="act1" value="translated_dialog spyder_greenwash_fossilisator2"/>
     <property name="act2" value="translated_dialog spyder_greenwash_fossilisator12"/>
     <property name="act3" value="translated_dialog_choice yes:no,pd_rhincus_choice"/>
-    <property name="act4" value="set_variable trigger_fossilator:no"/>
+    <property name="act4" value="set_variable trigger_fossilisator:no"/>
     <property name="cond1" value="is variable_set trigger_fossilisator:yes"/>
     <property name="cond2" value="is has_item player,petrified_dung"/>
     <property name="cond3" value="is has_item player,rhincus_fossil"/>
@@ -334,7 +334,7 @@
     <property name="act1" value="translated_dialog spyder_greenwash_fossilisator2"/>
     <property name="act2" value="translated_dialog spyder_greenwash_fossilisator14"/>
     <property name="act3" value="translated_dialog_choice yes:no,pd_shammer_choice"/>
-    <property name="act4" value="set_variable trigger_fossilator:no"/>
+    <property name="act4" value="set_variable trigger_fossilisator:no"/>
     <property name="cond1" value="is variable_set trigger_fossilisator:yes"/>
     <property name="cond2" value="is has_item player,petrified_dung"/>
     <property name="cond3" value="is has_item player,shammer_fossil"/>
@@ -366,7 +366,7 @@
     <property name="act1" value="translated_dialog spyder_greenwash_fossilisator2"/>
     <property name="act2" value="translated_dialog spyder_greenwash_fossilisator16"/>
     <property name="act3" value="translated_dialog_choice yes:no,all_three_choice"/>
-    <property name="act4" value="set_variable trigger_fossilator:no"/>
+    <property name="act4" value="set_variable trigger_fossilisator:no"/>
     <property name="cond1" value="is variable_set trigger_fossilisator:yes"/>
     <property name="cond2" value="is has_item player,petrified_dung"/>
     <property name="cond3" value="is has_item player,rhincus_fossil"/>
@@ -430,7 +430,7 @@
     <property name="act1" value="translated_dialog spyder_greenwash_fossilisator2"/>
     <property name="act2" value="translated_dialog spyder_greenwash_fossilisator8"/>
     <property name="act3" value="translated_dialog_choice yes:no,both_fossils"/>
-    <property name="act4" value="set_variable trigger_fossilator:no"/>
+    <property name="act4" value="set_variable trigger_fossilisator:no"/>
     <property name="cond1" value="is variable_set trigger_fossilisator:yes"/>
     <property name="cond2" value="is has_item player,shammer_fossil"/>
     <property name="cond3" value="is has_item player,rhincus_fossil"/>

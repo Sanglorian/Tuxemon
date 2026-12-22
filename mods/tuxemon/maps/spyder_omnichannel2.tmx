@@ -285,18 +285,14 @@
    <properties>
     <property name="act1" value="translated_dialog spyder_omnichannel_wu1"/>
     <property name="behav1" value="talk spyder_omnichannel_wu"/>
-    <property name="cond1" value="is char_facing_tile player"/>
-    <property name="cond2" value="is button_pressed INTERACT"/>
-    <property name="cond3" value="not variable_set omnichannel-ready-wall:yes"/>
+    <property name="cond1" value="not variable_set omnichannel-ready-wall:yes"/>
    </properties>
   </object>
   <object id="63" name="Talk Wu Yes" type="event" x="272" y="160" width="16" height="16">
    <properties>
     <property name="act1" value="translated_dialog spyder_omnichannel_wu2"/>
     <property name="behav1" value="talk spyder_omnichannel_wu"/>
-    <property name="cond1" value="is char_facing_tile player"/>
-    <property name="cond2" value="is button_pressed INTERACT"/>
-    <property name="cond3" value="is variable_set omnichannel-ready-wall:yes"/>
+    <property name="cond1" value="is variable_set omnichannel-ready-wall:yes"/>
    </properties>
   </object>
  </objectgroup>

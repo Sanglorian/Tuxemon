@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="git" orientation="orthogonal" renderorder="right-down" compressionlevel="0" width="10" height="8" tilewidth="16" tileheight="16" infinite="0" nextlayerid="8" nextobjectid="27">
+<map version="1.10" tiledversion="git" orientation="orthogonal" renderorder="right-down" compressionlevel="0" width="10" height="8" tilewidth="16" tileheight="16" infinite="0" nextlayerid="8" nextobjectid="32">
  <properties>
   <property name="edges" value="clamped"/>
   <property name="inside" type="bool" value="true"/>
@@ -75,14 +75,14 @@
     <property name="behav1" value="talk spyder_candyhouse3_joanie"/>
     <property name="cond1" value="is has_monster player,rhincus"/>
     <property name="cond2" value="not variable_set catgirl_candy_hastraded:yes"/>
+    <property name="cond3" value="not has_monster player,shammer"/>
    </properties>
   </object>
   <object id="21" name="Talk Catgirl - Will Trade Rhincus" type="event" x="144" y="0" width="16" height="16">
    <properties>
-    <property name="act1" value="translated_dialog spyder_candy_catgirl_willtrade"/>
-    <property name="act2" value="get_player_monster rhincus,slug,rhincus"/>
-    <property name="act3" value="trading rhincus,propellercat"/>
-    <property name="act4" value="set_variable catgirl_candy_hastraded:yes"/>
+    <property name="act1" value="set_variable catgirl_candy_willtrade:null"/>
+    <property name="act2" value="translated_dialog spyder_candy_catgirl_willtrade"/>
+    <property name="act3" value="get_player_monster rhincus,slug,rhincus"/>
     <property name="cond1" value="is has_monster player,rhincus"/>
     <property name="cond2" value="not has_monster player,shammer"/>
     <property name="cond3" value="is variable_set catgirl_candy_willtrade:yes"/>
@@ -101,14 +101,63 @@
   </object>
   <object id="23" name="Talk Catgirl - Will Trade Shammer" type="event" x="112" y="0" width="16" height="16">
    <properties>
-    <property name="act1" value="translated_dialog spyder_candy_catgirl_willtrade"/>
-    <property name="act2" value="get_player_monster shammer,slug,shammer"/>
-    <property name="act3" value="trading shammer,propellercat"/>
-    <property name="act4" value="set_variable catgirl_candy_hastraded:yes"/>
-    <property name="act5" value="set_mission player"/>
+    <property name="act1" value="set_variable catgirl_candy_willtrade:null"/>
+    <property name="act2" value="translated_dialog spyder_candy_catgirl_willtrade"/>
+    <property name="act3" value="get_player_monster shammer,slug,shammer"/>
     <property name="cond1" value="is has_monster player,shammer"/>
     <property name="cond2" value="not has_monster player,rhincus"/>
     <property name="cond3" value="is variable_set catgirl_candy_willtrade:yes"/>
+    <property name="cond4" value="not variable_set catgirl_candy_hastraded:yes"/>
+   </properties>
+  </object>
+  <object id="27" name="Talk Catgirl - Has Both" type="event" x="80" y="0" width="16" height="16">
+   <properties>
+    <property name="act1" value="set_variable catgirl_candy_willtrade:null"/>
+    <property name="act2" value="translated_dialog_choice rhincus:shammer,catgirl_candy_willtrade"/>
+    <property name="cond1" value="is has_monster player,rhincus"/>
+    <property name="cond2" value="is has_monster player,shammer"/>
+    <property name="cond3" value="is variable_set catgirl_candy_willtrade:yes"/>
+    <property name="cond4" value="not variable_set catgirl_candy_hastraded:yes"/>
+   </properties>
+  </object>
+  <object id="28" name="Talk Catgirl - Chose Rhincus" type="event" x="64" y="0" width="16" height="16">
+   <properties>
+    <property name="act1" value="set_variable catgirl_candy_willtrade:null"/>
+    <property name="act2" value="translated_dialog spyder_candy_catgirl_willtrade"/>
+    <property name="act3" value="get_player_monster rhincus,slug,rhincus"/>
+    <property name="cond1" value="is has_monster player,rhincus"/>
+    <property name="cond2" value="is variable_set catgirl_candy_willtrade:rhincus"/>
+    <property name="cond3" value="not variable_set catgirl_candy_hastraded:yes"/>
+   </properties>
+  </object>
+  <object id="29" name="Talk Catgirl - Chose Shammer" type="event" x="48" y="0" width="16" height="16">
+   <properties>
+    <property name="act1" value="set_variable catgirl_candy_willtrade:null"/>
+    <property name="act2" value="translated_dialog spyder_candy_catgirl_willtrade"/>
+    <property name="act3" value="get_player_monster shammer,slug,shammer"/>
+    <property name="cond1" value="is has_monster player,shammer"/>
+    <property name="cond2" value="is variable_set catgirl_candy_willtrade:shammer"/>
+    <property name="cond3" value="not variable_set catgirl_candy_hastraded:yes"/>
+   </properties>
+  </object>
+  <object id="30" name="Trade Rhincus" type="event" x="112" y="16" width="16" height="16">
+   <properties>
+    <property name="act1" value="trading rhincus,propellercat"/>
+    <property name="act2" value="set_variable catgirl_candy_hastraded:yes"/>
+    <property name="cond1" value="is variable_set rhincus"/>
+    <property name="cond2" value="not variable_set rhincus:no_choice"/>
+    <property name="cond3" value="not variable_set rhincus:no_options"/>
+    <property name="cond4" value="not variable_set catgirl_candy_hastraded:yes"/>
+   </properties>
+  </object>
+  <object id="31" name="Trade Shammer" type="event" x="96" y="16" width="16" height="16">
+   <properties>
+    <property name="act1" value="trading shammer,propellercat"/>
+    <property name="act2" value="set_variable catgirl_candy_hastraded:yes"/>
+    <property name="act3" value="set_mission player"/>
+    <property name="cond1" value="is variable_set shammer"/>
+    <property name="cond2" value="not variable_set shammer:no_choice"/>
+    <property name="cond3" value="not variable_set shammer:no_options"/>
     <property name="cond4" value="not variable_set catgirl_candy_hastraded:yes"/>
    </properties>
   </object>

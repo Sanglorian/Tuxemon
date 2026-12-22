@@ -32,7 +32,7 @@ events:
   Create Miner:
     actions:
     - create_npc spyder_leathermuseum_davie,23,9
-    - char_wander spyder_leathermuseum_miner,0.6
+    - char_wander spyder_leathermuseum_davie,0.6
     conditions:
     - not char_exists spyder_leathermuseum_davie
     type: event

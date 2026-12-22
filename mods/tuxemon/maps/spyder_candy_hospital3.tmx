@@ -93,9 +93,11 @@
     <property name="act1" value="char_stop player"/>
     <property name="act2" value="translated_dialog spyder_hospital_warning2"/>
     <property name="act3" value="pathfind player,6,14"/>
+    <property name="act4" value="set_variable screendown:yes"/>
     <property name="cond1" value="is char_at player"/>
     <property name="cond2" value="is has_item player,aardant"/>
     <property name="cond3" value="not variable_set hospitalcure:yes"/>
+    <property name="cond4" value="not variable_set screendown:yes"/>
    </properties>
   </object>
   <object id="56" name="Environment" type="event" x="0" y="0" width="16" height="16">

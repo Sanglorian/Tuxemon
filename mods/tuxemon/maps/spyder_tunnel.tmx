@@ -263,9 +263,10 @@
     <property name="act2" value="set_monster_health"/>
     <property name="act3" value="set_monster_status"/>
     <property name="act4" value="char_stop player"/>
-    <property name="act5" value="screen_transition 1"/>
-    <property name="act6" value="wait 0.5"/>
-    <property name="act7" value="unlock_controls"/>
+    <property name="act5" value="lock_controls"/>
+    <property name="act6" value="screen_transition 1"/>
+    <property name="act7" value="wait 0.5"/>
+    <property name="act79" value="unlock_controls"/>
     <property name="act80" value="translated_dialog spyder_output_nurse3"/>
     <property name="act81" value="set_variable tunnel_nurse_used:yes"/>
     <property name="behav1" value="talk spyder_tunnelb_nurse"/>

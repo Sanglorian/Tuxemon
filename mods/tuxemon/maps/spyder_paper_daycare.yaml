@@ -68,12 +68,6 @@ events:
     type: event
     x: 8
     y: 5
-  Return Monster No:
-    actions:
-    - set_variable return_monster:null
-    conditions:
-    - is variable_set return_monster:no
-    type: event
   Talk Granny Piper No Monster:
     actions:
     - translated_dialog spyder_papertown_grannypiper9
@@ -81,6 +75,7 @@ events:
     - talk spyder_grannypiper
     conditions:
     - not party_size player,greater_than,1
+    - not daycare_size player,greater_than,0
     - is variable_set seentimber:yes
     - is variable_set introducedaycare:yes
     type: event
@@ -93,6 +88,18 @@ events:
     conditions:
     - is variable_set seentimber:yes
     - not variable_set introducedaycare:yes
+    type: event
+  Talk Granny Piper Return Monster:
+    actions:
+    - translated_dialog spyder_papertown_grannypiper4
+    - daycare player
+    behav:
+    - talk spyder_grannypiper
+    conditions:
+    - not party_size player,greater_than,1
+    - is daycare_size player,greater_than,0
+    - is variable_set seentimber:yes
+    - is variable_set introducedaycare:yes
     type: event
   Talk Granny Piper Yes Monster:
     actions:

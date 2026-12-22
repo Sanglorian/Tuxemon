@@ -16813,7 +16813,7 @@ msgid "radio_route101_weekend_afternoon"
 msgstr "An R&B song is playing. It's called \"Possessuns, Part II\"."
 
 msgid "radio_route101_weekend_dusk"
-msgstr "An Electronic song is playing. It's called \"Beats Of BotBot\"."
+msgstr "An Electronic song is playing. It's called \"Beats Of Botbot\"."
 
 msgid "radio_route101_weekend_dawn"
 msgstr ""

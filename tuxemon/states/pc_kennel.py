@@ -25,7 +25,6 @@ from tuxemon.monster.renderer import MonsterRenderer
 from tuxemon.platform.const import buttons, intentions
 from tuxemon.platform.const.graphics import (
     BG_PC_KENNEL,
-    FONT_SIZE_ARBATA,
     FONT_SIZE_BIGGEST,
     GFX_HP_BAR,
 )
@@ -272,8 +271,14 @@ class MonsterTakeState(State):
 
         context = self.client.context
         locale = self.client.config.locale
+        # Fonts other than Arbata (e.g. for Chinese) aren't legible at nominal
+        # size, so their text is drawn at screen size, over the scaled menu.
+        # name_unit is the size of a nominal px in name_font's text.
+        self.name_unit = self.scale_int(1) if locale.has_own_font else 1
+        self.full_size_text: list[tuple[Surface, tuple[int, int]]] = []
         self.name_font = Font(
-            fetch_asset("font", locale.arbata_font_file), FONT_SIZE_ARBATA
+            fetch_asset("font", locale.arbata_font_file),
+            locale.arbata_font_size * self.name_unit,
         )
         self.minimal_font = Font(
             fetch_asset("font", locale.minimal_font_file), FONT_SIZE_BIGGEST
@@ -392,8 +397,10 @@ class MonsterTakeState(State):
     def redraw(self) -> None:
         nominal = self.background.copy()
         self._draw_grid(nominal)
+        self.full_size_text.clear()
         self._draw_details(nominal)
         self.image = scale_surface(nominal, self.scale_int(1))
+        self.image.blits(self.full_size_text)
 
     def _draw_frame(self, surface: Surface, rect: Rect) -> None:
         surface.fill(self.frame_fill, rect.inflate(-2, -2))
@@ -476,7 +483,13 @@ class MonsterTakeState(State):
             )
             ink = symbol.get_bounding_rect()
             middle = level_top + KENNEL_MINIMAL_HEIGHT // 2
-            surface.blit(symbol, (right - ink.right, middle - ink.centery))
+            unit = self.name_unit
+            self._blit_name_text(
+                surface,
+                symbol,
+                right * unit - ink.right,
+                middle * unit - ink.centery,
+            )
         self.hp_bar.value = monster.hp_ratio
         self.hp_bar.draw(
             surface,
@@ -494,7 +507,22 @@ class MonsterTakeState(State):
         """Draw Arbata text with its capitals' top at ``cap_top``."""
         image = self.name_font.render(text, False, KENNEL_TEXT_COLOR)
         ink_left = image.get_bounding_rect().left
-        surface.blit(image, (left - ink_left, cap_top - ARBATA_CAP_TOP))
+        unit = self.name_unit
+        self._blit_name_text(
+            surface,
+            image,
+            left * unit - ink_left,
+            (cap_top - ARBATA_CAP_TOP) * unit,
+        )
+
+    def _blit_name_text(
+        self, surface: Surface, image: Surface, x: int, y: int
+    ) -> None:
+        """Draw name_font text, placed in its own pixels (see name_unit)."""
+        if self.name_unit == 1:
+            surface.blit(image, (x, y))
+        else:
+            self.full_size_text.append((image, (x, y)))
 
     def kennel_options(
         self, instance_id: str, handler: MonsterActionHandler

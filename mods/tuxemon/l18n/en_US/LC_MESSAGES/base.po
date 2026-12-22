@@ -14567,8 +14567,8 @@ msgstr ""
 
 msgid "spyder_flower_muse1"
 msgstr ""
-"He's so hard on himself, never happy with something he's painted. He's so "
-"forgetful, too. Perhaps I could buy him a painting..."
+"He's so hard on himself, never happy with something he's painted. He's so forgetful, too.\n"
+"Perhaps I could buy a painting."
 
 msgid "spyder_flower_muse2"
 msgstr ""

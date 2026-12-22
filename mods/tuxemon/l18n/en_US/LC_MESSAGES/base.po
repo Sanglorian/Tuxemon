@@ -14568,7 +14568,7 @@ msgstr ""
 msgid "spyder_flower_muse1"
 msgstr ""
 "He's so hard on himself, never happy with something he's painted. He's so "
-"forgetful, too. Perhaps I could buy a painting "
+"forgetful, too. Perhaps I could buy him a painting..."
 
 msgid "spyder_flower_muse2"
 msgstr ""
@@ -14577,7 +14577,7 @@ msgstr ""
 
 msgid "spyder_flower_muse4"
 msgstr ""
-"What? You have all the paintings. Oooh - would you let me buy it? I have "
+"What? You have all the paintings. Oooh - would you let me buy them? I have "
 "${{currency}}6,000."
 
 msgid "spyder_flower_artist_clipping"
@@ -14595,6 +14595,10 @@ msgid "spyder_flower_muse3"
 msgstr ""
 "Thank you, he's much better company now. \n"
 " Although ... he was saying something about taking up digital art!"
+
+msgid "spyder_flower_muse5"
+msgstr ""
+"Thank you! He's much happier."
 
 msgid "spyder_searoutec_nigel1"
 msgstr ""

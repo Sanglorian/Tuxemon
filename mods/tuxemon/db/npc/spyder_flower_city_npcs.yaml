@@ -158,6 +158,16 @@
     sprite_name: conileaf
     combat_sheet: shopassistant
     slug: shopassistant
+- slug: spyder_flowerscoop_assistant
+  speech:
+    profile:
+      default: {}
+  combat: {}
+  audio: {}
+  template:
+    sprite_name: shopassistant_black
+    combat_sheet: adventurer
+    slug: shopkeeper
 - slug: spyder_flower_fisher
   speech:
     profile:
@@ -178,13 +188,3 @@
     sprite_name: shopassistant_red
     combat_sheet: shopassistant
     slug: shopassistant
-- slug: spyder_flowerscoop_assistant
-  speech:
-    profile:
-      default: {}
-  combat: {}
-  audio: {}
-  template:
-    sprite_name: shopassistant_black
-    combat_sheet: adventurer
-    slug: shopkeeper

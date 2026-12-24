@@ -8,7 +8,7 @@ from typing import ClassVar
 
 from tuxemon.event.eventcondition import EventCondition
 from tuxemon.session import Session
-from tuxemon.tools import compare
+from tuxemon.tools import compare, number_or_variable
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ class BillIsCondition(EventCondition):
     character: str
     bill_slug: str
     operator: str
-    amount: str | int
+    amount: str
 
     def test(self, session: Session) -> bool:
         player = session.player
@@ -53,12 +53,9 @@ class BillIsCondition(EventCondition):
         if bill is None:
             return False
 
-        if isinstance(self.amount, str):
-            amount = 0
-            if player.game_variables.has(self.amount):
-                amount = int(player.game_variables.get(self.amount, 0))
-        else:
-            amount = self.amount
+        amount = number_or_variable(
+            player.game_variables.get_state(), self.amount
+        )
 
         if bill.amount == 0:
             return False

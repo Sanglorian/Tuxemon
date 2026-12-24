@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from tuxemon.event.eventcondition import EventCondition
+from tuxemon.platform.const.sizes import KENNEL
 from tuxemon.session import Session
 from tuxemon.tools import compare
 
@@ -44,6 +45,10 @@ class HasKennelCondition(EventCondition):
             logger.error(f"{self.character} not found")
             return False
         if not character.monster_boxes.has_box(self.kennel, "monster"):
+            if self.kennel == KENNEL:
+                # It's made on the first visit to a PC, so until then it's
+                # not missing but empty.
+                return compare(self.operator, 0, self.value)
             raise ValueError(f"{self.kennel} doesn't exist.")
         party_size = character.monster_boxes.get_box_size(
             self.kennel, "monster"

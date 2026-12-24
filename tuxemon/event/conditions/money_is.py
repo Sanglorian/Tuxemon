@@ -8,7 +8,7 @@ from typing import ClassVar
 
 from tuxemon.event.eventcondition import EventCondition
 from tuxemon.session import Session
-from tuxemon.tools import compare
+from tuxemon.tools import compare, number_or_variable
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ class MoneyIsCondition(EventCondition):
     name: ClassVar[str] = "money_is"
     character: str
     operator: str
-    amount: str | int
+    amount: str
 
     def test(self, session: Session) -> bool:
         player = session.player
@@ -46,12 +46,9 @@ class MoneyIsCondition(EventCondition):
             logger.error(f"Character '{self.character}' not found")
             return False
 
-        if isinstance(self.amount, str):
-            amount = 0
-            if player.game_variables.has(self.amount):
-                amount = int(player.game_variables.get(self.amount, 0))
-        else:
-            amount = self.amount
+        amount = number_or_variable(
+            player.game_variables.get_state(), self.amount
+        )
 
         money_manager = character.money_controller.money_manager
         money_amount = money_manager.get_money()

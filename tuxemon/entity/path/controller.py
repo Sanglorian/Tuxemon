@@ -53,6 +53,7 @@ class PathController:
 
         self.path = PathView([])
         self._repath_cooldown: float = 0.0
+        self._rerouting = False
         self.pathfinding: tuple[int, int] | None = None
         self.exec = PathExecutionState()
 
@@ -84,8 +85,13 @@ class PathController:
             self.path = PathView(path)
             self.next_waypoint()
         else:
-            # If pathfinding fails, ensure all path data is cleared.
-            self.cancel_path()
+            if self.path and self.exec.in_progress:
+                # Between two tiles: finish the step. With the path gone but
+                # still moving, nothing would ever stop the character.
+                self.cancel_movement()
+            else:
+                # If pathfinding fails, ensure all path data is cleared.
+                self.cancel_path()
             logger.warning(
                 f"Could not find path for {self.owner.slug} from "
                 f"{self.owner.tile_pos} to {destination}."
@@ -209,14 +215,23 @@ class PathController:
         self.owner.begin_tile_exit()
 
     def _handle_obstruction(self, target: tuple[int, int]) -> None:
+        if self._rerouting:
+            # The way round is blocked too, as when someone is just walking
+            # off the tile. Wait and look again next frame, not for ever now.
+            self.owner.stop_moving()
+            return
         commands = self.reroute_policy.on_obstruction(
             self.owner,
             self._npc_manager,
             self.pathfinding,
             target,
         )
-        for cmd in commands:
-            self.execute_command(cmd)
+        self._rerouting = True
+        try:
+            for cmd in commands:
+                self.execute_command(cmd)
+        finally:
+            self._rerouting = False
 
     def _evaluate_ledge(
         self, target: tuple[int, int]

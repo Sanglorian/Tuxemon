@@ -193,6 +193,42 @@ def test_start_path_no_path_returns_no_changes(
     assert pc.pathfinding is None
 
 
+def test_start_path_no_path_between_tiles_finishes_the_step(
+    mk_npc_with_mocks, map_manager, npc_manager
+):
+    """It used to forget the way and keep moving, off the map if need be."""
+    pf = MagicMock()
+    pf.pathfind.return_value = []
+    npc = mk_npc_with_mocks()
+    pc = PathController(npc, pf, map_manager, npc_manager)
+    pc.path = PathView([(0, 3), (0, 2), (0, 1)])
+    pc.exec.origin = (0, 0)
+    pc.exec.target = (0, 1)
+    npc.position = Vector2(0, 0.5)
+    npc.moving = True
+    pc.start_path((5, 5))
+    assert pc.pathfinding is None
+    assert list(pc.path) == [(0, 1)]
+
+
+def test_blocked_reroute_waits_for_the_next_frame(
+    mk_npc_with_mocks, map_manager
+):
+    """
+    With someone passing through the next tile, the way round was planned
+    again and again, until Python gave up.
+    """
+    pf = MagicMock()
+    pf.pathfind.return_value = [(0, 2), (0, 1)]
+    pf.is_tile_traversable.return_value = False
+    npc = mk_npc_with_mocks()
+    npc_manager = MagicMock()
+    pc = PathController(npc, pf, map_manager, npc_manager)
+    pc.start_path((0, 2))
+    assert pf.pathfind.call_count <= 2
+    assert not npc.moving
+
+
 def test_next_waypoint_blocked_calls_handle_obstruction(
     mk_npc_with_mocks, map_manager, npc_manager
 ):

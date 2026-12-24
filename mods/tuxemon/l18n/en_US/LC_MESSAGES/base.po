@@ -2632,7 +2632,7 @@ msgstr "Bullet"
 
 msgid "burrow_blast_description"
 msgstr ""
-"The user digs underground and reappear at a different location, striking the"
+"The user digs underground and reappears at a different location, striking the"
 " opponent with a burst of dirt and debris."
 
 msgid "burrow_blast_success"
@@ -2769,7 +2769,7 @@ msgid "crystal"
 msgstr "Crystal"
 
 msgid "curse_description"
-msgstr "They caste a curse that takes effect later on."
+msgstr "They cast a curse that takes effect later on."
 
 msgid "curse"
 msgstr "Curse"
@@ -2810,7 +2810,7 @@ msgstr "Demiurge"
 
 msgid "depth_charge_description"
 msgstr ""
-"The user dives underwater and then explode upwards, dealing damage to the "
+"The user dives underwater and then explodes upwards, dealing damage to the "
 "opponent."
 
 msgid "depth_charge_success"
@@ -3598,7 +3598,7 @@ msgstr "Platinum"
 
 msgid "poison_courtship_description"
 msgstr ""
-"The user emits a seductive aura laces with toxins, charming the opponent "
+"The user emits a seductive aura laced with toxins, charming the opponent "
 "while slowly poisoning them."
 
 msgid "poison_courtship"
@@ -3671,7 +3671,7 @@ msgstr "Quicksand"
 
 msgid "radiance_description"
 msgstr ""
-"The user emits blinding flash of light, followed by a powerful energy blast."
+"The user emits a blinding flash of light, followed by a powerful energy blast."
 
 msgid "radiance"
 msgstr "Radiance"
@@ -3702,7 +3702,7 @@ msgstr "Revenge Stance"
 
 msgid "rift_dash_description"
 msgstr ""
-"The user creates a temporary rift in space and dash through it, reappearing "
+"The user creates a temporary rift in space and dashes through it, reappearing "
 "at a different location and striking the opponent with a swift attack."
 
 msgid "rift_dash_success"
@@ -3866,7 +3866,7 @@ msgid "sleeping_powder"
 msgstr "Sleeping Powder"
 
 msgid "slice_description"
-msgstr "The user wields a sharp blade, delivery a powerful, cutting attack."
+msgstr "The user wields a sharp blade, delivering a powerful, cutting attack."
 
 msgid "slice"
 msgstr "Slice"
@@ -4150,7 +4150,7 @@ msgid "tinder"
 msgstr "Tinder"
 
 msgid "tip_description"
-msgstr "The user delivery a swift, precise strike to a vital point."
+msgstr "The user delivers a swift, precise strike to a vital point."
 
 msgid "tip"
 msgstr "Tip"
@@ -4211,7 +4211,7 @@ msgstr "Ubuntu"
 
 msgid "undertaker_description"
 msgstr ""
-"A desperate, self-sacrificing attack that deals a massive damage at the cost"
+"A desperate, self-sacrificing attack that deals massive damage at the cost"
 " of the user's health."
 
 msgid "undertaker"
@@ -5531,7 +5531,7 @@ msgstr "Breem"
 msgid "brewdin_description"
 msgstr ""
 "Born in neglected, once prized, pottery and similar treasures. Rumored to "
-"grants wishes to those who can make it smile."
+"grant wishes to those who can make it smile."
 
 msgid "brewdin"
 msgstr "Brewdin"
@@ -5584,7 +5584,7 @@ msgstr "Bumbulus"
 
 msgid "burrlock_description"
 msgstr ""
-"BURRLOCK likes to stick to passerbys to help it spread from place to place."
+"BURRLOCK likes to stick to passersby to help it spread from place to place."
 
 msgid "burrlock"
 msgstr "Burrlock"
@@ -6467,7 +6467,7 @@ msgstr "Heronquak"
 
 msgid "hissiorite_description"
 msgstr ""
-"The base of its neck emits super-heated gas that envelopes its body and "
+"The base of its neck emits super-heated gas that envelops its body and "
 "causes it to hover a few inches off the ground, similar to a hot air "
 "balloon. Because of this it can travel quickly, even over water."
 
@@ -6612,7 +6612,7 @@ msgstr "Kernel"
 
 msgid "knightsand_description"
 msgstr ""
-"KNIGHTSAND patrols around sand castles inhabits by PAWSAND, but is terrible "
+"KNIGHTSAND patrols around sand castles inhabited by PAWSAND, but is terrible "
 "at building them."
 
 msgid "knightsand"

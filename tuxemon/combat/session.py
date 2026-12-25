@@ -46,6 +46,7 @@ class CombatSession:
         self._prize: int = 0
         self._is_double: bool = False
         self._players: list[NPC] = []
+        self._defeat_order: list[NPC] = []
         self._combat_type: CombatType | None = None
         self._random_tech_hit: dict[Monster, float] = {}
         self._combat_variables: dict[str, Any] = {}
@@ -86,6 +87,7 @@ class CombatSession:
     def reset_players(self) -> None:
         logger.debug("Reset players")
         self._players.clear()
+        self._defeat_order.clear()
 
     # Player operations
     @property
@@ -141,6 +143,38 @@ class CombatSession:
     def remaining_players(self) -> Sequence[NPC]:
         """Alias for non-defeated players. WIP: subject to future team logic."""
         return [p for p in self.players if not p.party.is_fainted]
+
+    def track_defeats(self, user: Monster | NPC | None = None) -> None:
+        """
+        Note who has just run out of monsters, to settle a tie.
+
+        Parameters:
+            user: Who did the last action. If it was the end of both sides,
+                as with a sacrifice, theirs counts as the first to go.
+        """
+        defeated = self.defeated_players
+        # someone may have been brought back since
+        self._defeat_order = [p for p in self._defeat_order if p in defeated]
+        new = [p for p in defeated if p not in self._defeat_order]
+        new.sort(key=lambda p: not (user is p or user in p.monsters))
+        self._defeat_order.extend(new)
+
+    @property
+    def tie_winner(self) -> NPC | None:
+        """
+        Who wins when nobody has a monster left: the last to run out.
+
+        There's none if somebody is still standing, or if no human takes
+        part, as two trainers may well fight to a draw.
+        """
+        if (
+            len(self._players) < 2
+            or self.remaining_players
+            or not any(self.human_players)
+            or len(self._defeat_order) != len(self._players)
+        ):
+            return None
+        return self._defeat_order[-1]
 
     def get_bench(self, player: NPC) -> Sequence[Monster]:
         """Returns non-fainted, off-field monsters for the given player."""
@@ -504,7 +538,11 @@ class CombatSession:
         """
         Applies and updates status effects for all active monsters.
         """
-        for monster in self.active_monsters:
+        # In no fixed order: if both sides go down, the last one wins, and
+        # that shouldn't always be the same side.
+        monsters = list(self.active_monsters)
+        random.shuffle(monsters)
+        for monster in monsters:
             for status in monster.status.get_statuses():
                 if len(self.remaining_players) > 1:
                     if status.validate_monster(session, monster):

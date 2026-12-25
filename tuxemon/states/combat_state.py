@@ -299,15 +299,25 @@ class CombatState(CombatAnimations):
                 self.process_combat_message(message)
 
         elif phase == CombatPhase.HAS_WINNER:
-            message = self.track_battle_results(
-                OutputBattle.WON,
-                c_session.remaining_players,
-                c_session.defeated_players,
+            winners = c_session.remaining_players
+            losers = c_session.defeated_players
+            message = ""
+            tie_winner = c_session.tie_winner
+            if tie_winner:
+                winners = [tie_winner]
+                losers = [p for p in losers if p is not tie_winner]
+                message = T.translate("combat_draw") + "\n"
+                # both sides' tunes have played, in whatever order
+                self.event_bus.publish(
+                    "play_music_combat", monster=losers[0].monsters[0]
+                )
+                # leaving the battle would bring the other one back
+                self.client.current_music.previous_song = None
+            message += self.track_battle_results(
+                OutputBattle.WON, winners, losers
             )
             message += "\n" + self.track_battle_results(
-                OutputBattle.LOST,
-                c_session.defeated_players,
-                c_session.remaining_players,
+                OutputBattle.LOST, losers, winners
             )
             if message:
                 self.process_combat_message(message)
@@ -356,6 +366,7 @@ class CombatState(CombatAnimations):
         if not self.combat_session.action_queue.is_empty():
             action = self.combat_session.action_queue.pop()
             self.perform_action(action.user, action.method, action.target)
+            self.combat_session.track_defeats(action.user)
             self.combat_session.action_queue.sort()
             self.task(self.check_party_hp, interval=1)
             self.task(self.animate_party_status, interval=3)
@@ -993,6 +1004,8 @@ class CombatState(CombatAnimations):
                 self.apply_status_effects(monster)
                 if monster.is_fainted:
                     self.handle_monster_defeat(monster)
+        # one of these effects may have saved somebody's last monster
+        self.combat_session.track_defeats()
 
     def apply_status_effects(self, monster: Monster) -> None:
         """

@@ -120,7 +120,13 @@ class CombatMachine:
         elif current_phase == CombatPhase.RESOLVE_MATCH:
             remaining = len(self.session.remaining_players)
             logger.debug(f"Resolving match — {remaining} players remaining.")
-            if remaining == 0:
+            if remaining == 0 and self.session.tie_winner:
+                logger.debug(
+                    "No players remaining — the last to faint wins, "
+                    "transitioning to HAS_WINNER."
+                )
+                return CombatPhase.HAS_WINNER
+            elif remaining == 0:
                 logger.debug(
                     "No players remaining — transitioning to DRAW_MATCH."
                 )

@@ -395,6 +395,10 @@ class CombatState(CombatAnimations):
                 self.session, player, monster
             )
             self.client.remove_state_by_name("MonsterMenuState")
+            # Both of a pair may have fainted: one menu after the other, as
+            # closing one closes them all.
+            if self.combat_session.get_available_positions(player):
+                self.ask_player_for_monster(player)
 
         def validate(monster: Monster | None) -> bool:
             if monster is None:
@@ -1089,17 +1093,16 @@ class CombatState(CombatAnimations):
         session = self.combat_session
         positions_available = session.get_available_positions(player)
 
+        if positions_available and ask and player in session.human_players:
+            self.ask_player_for_monster(player)
+            return
+
         for _ in range(positions_available):
-            if player in session.human_players and ask:
-                self.ask_player_for_monster(player)
-            else:
-                replacement = self.ai_manager.choose_replacement_monster(
-                    player
+            replacement = self.ai_manager.choose_replacement_monster(player)
+            if replacement:
+                session.add_monster_into_play(
+                    self.session, player, replacement
                 )
-                if replacement:
-                    session.add_monster_into_play(
-                        self.session, player, replacement
-                    )
 
     def _on_update_sprite_position(
         self, player: NPC, monster: Monster

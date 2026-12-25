@@ -8,7 +8,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any, ClassVar
 from uuid import UUID
 
-from pygame_menu.locals import ALIGN_CENTER, ALIGN_LEFT, POSITION_EAST
+from pygame_menu.locals import ALIGN_LEFT
 from pygame_menu.menu import Menu
 
 from tuxemon.item.filter import ItemFilter

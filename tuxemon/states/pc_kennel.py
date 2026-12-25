@@ -13,7 +13,7 @@ from pygame import SRCALPHA
 from pygame.font import Font
 from pygame.rect import Rect
 from pygame.surface import Surface
-from pygame_menu.locals import ALIGN_CENTER, ALIGN_LEFT, POSITION_EAST
+from pygame_menu.locals import ALIGN_LEFT
 from pygame_menu.menu import Menu
 
 from tuxemon.constants.asset_loader import fetch_asset

@@ -11,7 +11,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType
+from types import GenericAlias, ModuleType
 from typing import (
     ClassVar,
     Generic,
@@ -299,11 +299,14 @@ class PluginManager:
         """
         Extract all classes from a module that match the interface.
         """
-        predicate = (
-            inspect.isclass
-            if interface is PluginObject
-            else lambda c: inspect.isclass(c) and issubclass(c, interface)
-        )
+
+        def predicate(member: object) -> bool:
+            # On Python 3.10, inspect.isclass() is also true for generic
+            # aliases such as Callable[[], object], which issubclass() rejects.
+            if isinstance(member, GenericAlias) or not inspect.isclass(member):
+                return False
+            return interface is PluginObject or issubclass(member, interface)
+
         return inspect.getmembers(module, predicate=predicate)
 
     def _get_plugins_from_module(

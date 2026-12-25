@@ -282,13 +282,13 @@ def _handle_draw(
     combat_type: CombatType,
 ) -> str:
     """Handles the case where the battle was a draw."""
-    defeat = list(players)
-    defeat.remove(player)
+    defeat = [other for other in players if other is not player]
 
     if combat_type == CombatType.TRAINER:
         set_var(session, "battle_last_result", OutputBattle.DRAW.value)
         for player_defeated in defeat:
-            set_var(session, "battle_last_trainer", player_defeated.slug)
+            if not player_defeated.is_player:
+                set_var(session, "battle_last_trainer", player_defeated.slug)
             player.battle_handler.record_battle(
                 opponent=player_defeated.slug,
                 outcome=OutputBattle.DRAW,

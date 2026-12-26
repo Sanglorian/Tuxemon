@@ -4,7 +4,7 @@ effects:
   - '5'
 slug: heart_biscuit
 sort: utility
-sprite: gfx/items/box.png
+sprite: gfx/items/heart_biscuit.png
 category: food
 cost: 800
 usable_in:

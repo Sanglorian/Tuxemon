@@ -81,6 +81,11 @@ class HealingEffect(CoreEffect):
 
         if targets:
             for monster in targets:
+                if formula.is_healing_blocked(monster):
+                    extra.append(T.translate("combat_state_festering_item"))
+                    # the technique didn't miss, so don't report a failure
+                    done = True
+                    continue
                 heal = formula.simple_heal(tech, monster)
                 params = {"name": monster.name}
                 if monster.hp_ratio < 1.0:

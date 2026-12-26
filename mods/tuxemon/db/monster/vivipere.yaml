@@ -16,7 +16,8 @@ moveset:
   technique: wallow
 evolutions:
 - monster_slug: vivicinder
-  tech: salamander
+  moves:
+  - salamander
 - monster_slug: viviphyta
   element: wood
 - monster_slug: viviteel

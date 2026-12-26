@@ -10,11 +10,11 @@ conditions:
   - '0'
   operator: is
 effects:
+- type: restore
 - type: heal
   parameters:
   - '1.0'
   - percentage
-- type: restore
 slug: cureall
 sort: potion
 sprite: gfx/items/orange.png

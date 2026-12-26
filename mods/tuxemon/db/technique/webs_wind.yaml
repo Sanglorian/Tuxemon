@@ -1,13 +1,13 @@
 tech_id: 157
 accuracy: 0.9
 effects:
+- type: multiattack
+  parameters:
+  - '5'
 - type: give
   parameters:
   - slow
   - enemy_monster
-- type: multiattack
-  parameters:
-  - '5'
 speed: normal
 potency: 0.3
 power: 0.5

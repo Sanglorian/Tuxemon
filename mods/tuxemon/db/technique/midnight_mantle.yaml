@@ -4,7 +4,7 @@ effects:
 - type: damage
 - type: splash
   parameters:
-  - '2'
+  - '8'
 speed: very_fast
 potency: 0.0
 power: 1.25

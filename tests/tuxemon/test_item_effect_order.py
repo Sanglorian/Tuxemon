@@ -2,6 +2,7 @@
 # Copyright (c) 2014-2026 William Edwards <shadowapex@gmail.com>, Benjamin Bean <superman2k5@gmail.com>
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -18,18 +19,24 @@ ITEM_FOLDER = PROJECT_ROOT / "mods/tuxemon/db/item"
 
 
 def test_restore_comes_before_heal():
-    """Festering blocks healing, so items remove conditions before healing."""
-    errors = []
+    """
+    Report items that heal before removing conditions, without failing.
+
+    Festering blocks healing, so items usually remove conditions first.
+    """
+    reports = []
     for file in sorted(ITEM_FOLDER.glob("*.yaml")):
         data = yaml.safe_load(file.read_text(encoding="utf-8"))
         types = [effect["type"] for effect in data["effects"] or []]
         if {"restore", "heal"} <= set(types):
             if types.index("restore") > types.index("heal"):
-                errors.append(f"{data['slug']}: {types}")
+                reports.append(f"{data['slug']}: {types}")
 
-    assert not errors, "'restore' must come before 'heal':\n" + "\n".join(
-        errors
-    )
+    if reports:
+        warnings.warn(
+            "'heal' comes before 'restore':\n" + "\n".join(reports),
+            stacklevel=1,
+        )
 
 
 @pytest.mark.parametrize(

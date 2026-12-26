@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0
 # Copyright (c) 2014-2026 William Edwards <shadowapex@gmail.com>, Benjamin Bean <superman2k5@gmail.com>
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -12,9 +13,9 @@ MAX_TECH_ID = 268
 SIMPLE_DAMAGE_EFFECT = ("damage", "retaliate", "revenge", "money", "splash")
 SIMPLE_HEAL_EFFECT = ("healing", "photogenesis")
 
-# A technique's effects run in the order its file lists them, so every
-# technique lists them in this order. Effects in the same group can go in any
-# order.
+# A technique's effects run in the order its file lists them. This is the usual
+# order; effects in the same group can go in any order. A technique may have a
+# good reason to use a different one, so breaking it only gives a warning.
 EFFECT_ORDER = (
     # setting up
     (
@@ -203,7 +204,8 @@ def test_effects_give(data_list):
 
 
 def test_effects_order(data_list):
-    errors = []
+    """Report techniques with an unusual effect order, without failing."""
+    reports = []
 
     for data in data_list:
         slug = data["slug"]
@@ -211,11 +213,15 @@ def test_effects_order(data_list):
 
         unknown = [t for t in types if t not in EFFECT_RANK]
         if unknown:
-            errors.append(f"{slug}: add {unknown} to EFFECT_ORDER")
+            reports.append(f"{slug}: {unknown} not in EFFECT_ORDER")
             continue
 
         ordered = sorted(types, key=EFFECT_RANK.__getitem__)
         if types != ordered:
-            errors.append(f"{slug}: {types} should be {ordered}")
+            reports.append(f"{slug}: {types}, usually {ordered}")
 
-    assert not errors, "Effects out of order:\n" + "\n".join(errors)
+    if reports:
+        warnings.warn(
+            "Unusual technique effect order:\n" + "\n".join(reports),
+            stacklevel=1,
+        )

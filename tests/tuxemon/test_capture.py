@@ -6,6 +6,7 @@ import pytest
 
 from tuxemon.database.rules import config_capture
 from tuxemon.formula import (
+    calculate_capdev_modifier,
     calculate_status_modifier,
     capture,
     shake_check,
@@ -199,3 +200,38 @@ def test_multiple_status_modifiers(item, target):
     ]
     expected = 0.8 * 1.2
     assert calculate_status_modifier(item, target) == expected
+
+
+# calculate_capdev_modifier tests
+
+
+def _gendered_ball_modifier(ball: str, gender: str) -> float:
+    item = MagicMock(slug=ball)
+    target = MagicMock(spec=Monster)
+    target.gender = gender
+    return calculate_capdev_modifier(item, target, MagicMock())
+
+
+@pytest.mark.parametrize(
+    "gender",
+    [
+        pytest.param("male", id="male"),
+        pytest.param("female", id="female"),
+        pytest.param("neuter", id="neuter"),
+    ],
+)
+def test_gendered_tuxeball_bonus_on_match(gender):
+    result = _gendered_ball_modifier(f"tuxeball_{gender}", gender)
+    assert result == pytest.approx(1.5)
+
+
+@pytest.mark.parametrize(
+    "ball, gender",
+    [
+        pytest.param("tuxeball_male", "female", id="male_ball_female"),
+        pytest.param("tuxeball_female", "neuter", id="female_ball_neuter"),
+        pytest.param("tuxeball_neuter", "male", id="neuter_ball_male"),
+    ],
+)
+def test_gendered_tuxeball_malus_on_mismatch(ball, gender):
+    assert _gendered_ball_modifier(ball, gender) == pytest.approx(0.2)

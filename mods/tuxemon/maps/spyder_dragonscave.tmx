@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.1" orientation="orthogonal" renderorder="right-down" compressionlevel="0" width="20" height="40" tilewidth="16" tileheight="16" infinite="0" nextlayerid="8" nextobjectid="120">
+<map version="1.10" tiledversion="1.12.1" orientation="orthogonal" renderorder="right-down" compressionlevel="0" width="20" height="40" tilewidth="16" tileheight="16" infinite="0" nextlayerid="8" nextobjectid="122">
  <properties>
   <property name="edges" value="clamped"/>
   <property name="inside" type="bool" value="true"/>
@@ -465,6 +465,22 @@
     <property name="act1" value="char_talk spyder_dragonscave_lessa,post_battle_lose"/>
     <property name="behav1" value="talk spyder_dragonscave_lessa"/>
     <property name="cond1" value="is battle_outcome player,won,spyder_dragonscave_lessa"/>
+   </properties>
+  </object>
+  <object id="120" name="Create Box" type="event" x="272" y="352" width="16" height="16">
+   <properties>
+    <property name="act1" value="create_npc spyder_dragonscave_tm_salamander,17,23"/>
+    <property name="cond1" value="not char_exists spyder_dragonscave_tm_salamander"/>
+    <property name="cond2" value="not variable_set dragonscave_tm_salamander:yes"/>
+   </properties>
+  </object>
+  <object id="121" name="Box" type="event" x="272" y="368" width="16" height="16">
+   <properties>
+    <property name="act1" value="translated_dialog tm_salamander,,center,center,center"/>
+    <property name="act2" value="add_item tm_salamander"/>
+    <property name="act3" value="remove_npc spyder_dragonscave_tm_salamander"/>
+    <property name="act4" value="set_variable dragonscave_tm_salamander:yes"/>
+    <property name="behav1" value="talk spyder_dragonscave_tm_salamander"/>
    </properties>
   </object>
    <object id="1442" name="Track dragonscave" type="event" x="0" y="0" width="320" height="640">

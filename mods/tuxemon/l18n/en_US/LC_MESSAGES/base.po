@@ -1242,6 +1242,12 @@ msgstr "TM: Altitude"
 msgid "tm_altitude_description"
 msgstr "Technique Manual that teaches the Altitude technique."
 
+msgid "tm_salamander"
+msgstr "TM: Salamander"
+
+msgid "tm_salamander_description"
+msgstr "Technique Manual that teaches the Salamander technique."
+
 msgid "tm_earth"
 msgstr "Technical Manual (Earth)"
 

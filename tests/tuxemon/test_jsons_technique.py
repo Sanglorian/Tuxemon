@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0
 # Copyright (c) 2014-2026 William Edwards <shadowapex@gmail.com>, Benjamin Bean <superman2k5@gmail.com>
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,51 @@ MAX_TECH_ID = 268
 
 SIMPLE_DAMAGE_EFFECT = ("damage", "retaliate", "revenge", "money", "splash")
 SIMPLE_HEAL_EFFECT = ("healing", "photogenesis")
+
+# A technique's effects run in the order its file lists them. This is the usual
+# order; effects in the same group can go in any order. A technique may have a
+# good reason to use a different one, so breaking it only gives a warning.
+EFFECT_ORDER = (
+    # setting up
+    (
+        "appear",
+        "disappear",
+        "empty",
+        "foresight",
+        "life_share",
+        "life_swap",
+        "move_type",
+        "remove",
+        "reverse",
+        "scope",
+        "transfer",
+    ),
+    # doing damage
+    (
+        "damage",
+        "money",
+        "multiattack",
+        "prop_damage",
+        "retaliate",
+        "revenge",
+        "sacrifice",
+        "splash",
+        "step_damage",
+    ),
+    # changing stats and recharge
+    ("cooldown_modifier", "statchange"),
+    # giving conditions
+    ("give", "plague"),
+    # healing
+    ("healing", "photogenesis", "prop_healing", "step_healing"),
+    # changing a monster's type
+    ("switch",),
+    # leaving the battle
+    ("forfeit", "run", "swap"),
+)
+EFFECT_RANK = {
+    effect: rank for rank, group in enumerate(EFFECT_ORDER) for effect in group
+}
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TECHNIQUE_FOLDER = PROJECT_ROOT / "mods/tuxemon/db/technique"
@@ -155,3 +201,27 @@ def test_effects_give(data_list):
     assert not errors, "give-effects require potency > 0:\n" + "\n".join(
         errors
     )
+
+
+def test_effects_order(data_list):
+    """Report techniques with an unusual effect order, without failing."""
+    reports = []
+
+    for data in data_list:
+        slug = data["slug"]
+        types = [effect["type"] for effect in data["effects"] or []]
+
+        unknown = [t for t in types if t not in EFFECT_RANK]
+        if unknown:
+            reports.append(f"{slug}: {unknown} not in EFFECT_ORDER")
+            continue
+
+        ordered = sorted(types, key=EFFECT_RANK.__getitem__)
+        if types != ordered:
+            reports.append(f"{slug}: {types}, usually {ordered}")
+
+    if reports:
+        warnings.warn(
+            "Unusual technique effect order:\n" + "\n".join(reports),
+            stacklevel=1,
+        )

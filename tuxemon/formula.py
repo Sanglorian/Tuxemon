@@ -328,6 +328,11 @@ def calculate_time_based_multiplier(
         return 0.0
 
 
+def is_healing_blocked(monster: Monster) -> bool:
+    """Whether a status, such as festering, stops the monster from healing."""
+    return monster.status.has_status("festering")
+
+
 def simple_recover(target: Monster, divisor: int) -> int:
     """
     Simple recover based on target's full hp.
@@ -632,16 +637,16 @@ def calculate_capdev_modifier(
         gender_matched = False
         for slug, modifier in specific_gender_modifiers.items():
             if target.gender == slug:
+                logger.debug(
+                    f"Target matches gender '{slug}'. Applying modifier: {modifier}"
+                )
+                capdev_modifier *= modifier
                 gender_matched = True
         if not gender_matched:
             logger.debug(
                 "No matching gender found. Applying fallback_gender_malus"
             )
             capdev_modifier *= config.fallback_gender_malus
-        logger.debug(
-            "No matching gender found. Applying fallback_gender_malus"
-        )
-        capdev_modifier *= config.fallback_gender_malus
 
     specific_variables_modifiers = config.specific_variables_modifiers
 

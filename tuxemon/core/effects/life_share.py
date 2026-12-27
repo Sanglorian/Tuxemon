@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from tuxemon.core.core_effect import CoreEffect, TechEffectResult
+from tuxemon.formula import is_healing_blocked
 
 if TYPE_CHECKING:
     from tuxemon.monster.monster import Monster
@@ -60,12 +61,16 @@ class LifeShareEffect(CoreEffect):
                 else (target, user)
             )
             if not source.is_fainted and not dest.is_fainted:
+                before = {m: m.current_hp for m in (source, dest)}
                 if self.method == "weighted":
                     weighted_average(source, dest)
                 elif self.method == "geometric":
                     geometric_mean(source, dest)
                 else:
                     simple_average(source, dest)
+                for monster, hp in before.items():
+                    if is_healing_blocked(monster):
+                        monster.current_hp = min(monster.current_hp, hp)
                 done = True
         return TechEffectResult(name=tech.name, success=done)
 

@@ -5,6 +5,7 @@ effects:
 - type: statchange
 - type: exhausted
 icon: gfx/ui/icons/status/icon_exhausted.png
+on_positive_status: blocked
 on_negative_status: replaced
 slug: exhausted
 sort: meta

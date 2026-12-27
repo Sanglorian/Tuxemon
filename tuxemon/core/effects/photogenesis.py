@@ -60,6 +60,10 @@ class PhotogenesisEffect(CoreEffect):
         if not tech.hit:
             return TechEffectResult(name=tech.name)
 
+        if formula.is_healing_blocked(user):
+            extra = [T.translate("combat_state_festering_item")]
+            return TechEffectResult(name=tech.name, success=True, extras=extra)
+
         if user.hp_ratio >= 1.0:
             extra = [T.format("combat_full_health", {"name": user.name})]
             return TechEffectResult(name=tech.name, success=True, extras=extra)

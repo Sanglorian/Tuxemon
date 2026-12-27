@@ -1,6 +1,7 @@
 tech_id: 47
 accuracy: 1.0
 effects:
+- type: damage
 - type: give
   parameters:
   - lifeleech

@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from tuxemon.core.core_effect import CoreEffect, TechEffectResult
+from tuxemon.formula import is_healing_blocked
+from tuxemon.locale.locale import T
 
 if TYPE_CHECKING:
     from tuxemon.monster.monster import Monster
@@ -53,6 +55,7 @@ class PropHealingEffect(CoreEffect):
             raise ValueError(f"{self.proportional} must be between 0 and 1")
 
         monsters: list[Monster] = []
+        extra: list[str] = []
         hit = session.client.combat_session.get_tech_hit(user)
 
         objectives = self.objectives.split(":")
@@ -67,8 +70,11 @@ class PropHealingEffect(CoreEffect):
         if monsters:
             amount = int((reference_hp) * self.proportional)
             for monster in monsters:
+                if is_healing_blocked(monster):
+                    extra.append(T.translate("combat_state_festering_item"))
+                    continue
                 monster.current_hp = min(
                     monster.hp, monster.current_hp + amount
                 )
 
-        return TechEffectResult(name=tech.name, success=tech.hit)
+        return TechEffectResult(name=tech.name, success=tech.hit, extras=extra)

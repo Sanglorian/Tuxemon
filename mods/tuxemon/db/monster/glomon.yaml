@@ -42,6 +42,7 @@ tags:
 - gaze
 - water
 - rock
+- spore
 shape: blob
 stage: standalone
 types:

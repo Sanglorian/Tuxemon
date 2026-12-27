@@ -58,6 +58,7 @@ tags:
 - rock
 - ground
 - toxic
+- spore
 shape: blob
 stage: basic
 types:

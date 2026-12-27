@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from tuxemon.core.core_effect import CoreEffect, TechEffectResult
+from tuxemon.formula import is_healing_blocked
 
 if TYPE_CHECKING:
     from tuxemon.monster.monster import Monster
@@ -41,7 +42,9 @@ class LifeSwapEffect(CoreEffect):
         if tech.hit:
             if not user.is_fainted and not target.is_fainted:
                 hp_user, hp_target = user.current_hp, target.current_hp
-                user.current_hp = min(user.hp, hp_target)
-                target.current_hp = min(target.hp, hp_user)
+                if hp_target <= hp_user or not is_healing_blocked(user):
+                    user.current_hp = min(user.hp, hp_target)
+                if hp_user <= hp_target or not is_healing_blocked(target):
+                    target.current_hp = min(target.hp, hp_user)
                 done = True
         return TechEffectResult(name=tech.name, success=done)

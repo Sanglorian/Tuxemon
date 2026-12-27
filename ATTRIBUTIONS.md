@@ -894,6 +894,8 @@ is licensed under [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/
 
 * ["Tea"](https://wiki.tuxemon.org/File:Tea_1.png) [https://opengameart.org/content/infusions-icons CC0]
 
+* "Heart Biscuit" cut from ["Almost Weapons Icons"](https://opengameart.org/content/almost-weapons-icons) by Fleurman, licensed under [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
+
 * ["Escape Key"](https://wiki.tuxemon.org/File:Item4.png) by tamashihoshi, licensed under [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 * ["Tuxeball Ancient"](https://wiki.tuxemon.org/File:Tuxeball_ancient.png) adapted by JaskRendix from a sprite by tamashihoshi, licensed under [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

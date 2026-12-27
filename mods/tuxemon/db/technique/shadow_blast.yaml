@@ -1,11 +1,11 @@
 tech_id: 193
 accuracy: 0.95
 effects:
+- type: damage
 - type: prop_healing
   parameters:
   - own_monster
   - '0.2'
-- type: damage
 healing_power: 0.2
 speed: very_fast
 potency: 1

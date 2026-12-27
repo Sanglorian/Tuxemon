@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from tuxemon.core.core_effect import CoreEffect, TechEffectResult
-from tuxemon.formula import simple_heal
+from tuxemon.formula import is_healing_blocked, simple_heal
 from tuxemon.locale.locale import T
 
 if TYPE_CHECKING:
@@ -71,6 +71,11 @@ class StepHealingEffect(CoreEffect):
 
         if monsters:
             for monster in monsters:
+                if is_healing_blocked(monster):
+                    extra.append(T.translate("combat_state_festering_item"))
+                    # the technique didn't miss, so don't report a failure
+                    done = True
+                    continue
                 new_power = self.healing_factor * math.log(
                     1 + user.steps / self.scaling_constant
                 )

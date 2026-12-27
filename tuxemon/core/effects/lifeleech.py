@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from tuxemon.core.core_effect import CoreEffect, StatusEffectResult
 from tuxemon.db import EffectPhase
-from tuxemon.formula import calculate_hp_transfer
+from tuxemon.formula import calculate_hp_transfer, is_healing_blocked
 
 if TYPE_CHECKING:
     from tuxemon.session import Session
@@ -60,7 +60,8 @@ class LifeLeechEffect(CoreEffect):
                 f"[LifeLeech] {linked.name} leeched {damage} HP from {host.name}"
             )
             host.current_hp = max(0, host.current_hp - damage)
-            linked.current_hp = min(linked.hp, linked.current_hp + damage)
+            if not is_healing_blocked(linked):
+                linked.current_hp = min(linked.hp, linked.current_hp + damage)
             lifeleech = True
         if (
             linked

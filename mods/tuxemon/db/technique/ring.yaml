@@ -1,13 +1,13 @@
 tech_id: 145
 accuracy: 0.8
 effects:
+- type: splash
+  parameters:
+  - '8'
 - type: give
   parameters:
   - recover
   - own_monster
-- type: splash
-  parameters:
-  - '8'
 speed: normal
 potency: 1
 power: 2

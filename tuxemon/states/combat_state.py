@@ -83,6 +83,7 @@ from tuxemon.user_config import CONFIG
 
 if TYPE_CHECKING:
     from tuxemon.base_client import BaseClient
+    from tuxemon.combat.action_queue import EnqueuedAction
     from tuxemon.platform.events import PlayerInput
     from tuxemon.sprite import Sprite
 
@@ -162,6 +163,9 @@ class CombatState(CombatAnimations):
         self._method_cache = MethodAnimationCache(AnimationManager())
         self.text_anim = TextAnimationManager()
         self._decision_queue: deque[Monster] = deque()
+        # the menus opened this round: whose it was, and the actions already
+        # queued at that point
+        self._decision_log: list[tuple[Monster, list[EnqueuedAction]]] = []
         self._captured_mon: Monster | None = None
         self._captured_mon_is_new: bool = False
         # Counts monsters entering within the current fill batch so their
@@ -442,7 +446,44 @@ class CombatState(CombatAnimations):
         for i in range(actual_actions):
             monster = pending_monsters.popleft()
             logger.debug(f"Processing monster #{i + 1}: {monster.name}")
+            self._decision_log.append(
+                (monster, list(self.combat_session.action_queue.queue))
+            )
             self.show_monster_action_menu(monster)
+
+    def undo_last_decision(self) -> bool:
+        """
+        Go back to the previous monster's choice, dropping what it chose.
+
+        Items leave the bag only when they are used, so there is nothing to
+        give back. The caller closes the current menu; the next update then
+        opens the previous monster's.
+
+        Returns:
+            True if there was a choice to go back to.
+        """
+        if self.phase != CombatPhase.DECISION or len(self._decision_log) < 2:
+            return False
+
+        previous, queued_before = self._decision_log[-2]
+        current, _ = self._decision_log[-1]
+        if previous.get_owner() is not current.get_owner():
+            return False
+        del self._decision_log[-2:]
+
+        action_queue = self.combat_session.action_queue
+        for action in list(action_queue.queue):
+            if any(action is kept for kept in queued_before):
+                continue
+            action_queue.dequeue(action)
+            if (
+                isinstance(action.method, Technique)
+                and action.method.slug == "swap"
+            ):
+                self.combat_session.swap_tracker.unregister(action.target)
+
+        self._decision_queue.extendleft([current, previous])
+        return True
 
     def handle_action_queue(self) -> None:
         """Take one action from the queue and do it."""
@@ -655,6 +696,7 @@ class CombatState(CombatAnimations):
         while recharging moves and triggering AI actions for NPCs.
         """
         self._decision_queue.clear()
+        self._decision_log.clear()
 
         for monster in self.combat_session.active_monsters:
             char = self.combat_session.field_monsters.get_npc_for_monster(

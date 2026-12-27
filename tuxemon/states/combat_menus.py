@@ -27,6 +27,7 @@ from tuxemon.locale.locale import T
 from tuxemon.menu.interface import MenuItem
 from tuxemon.menu.menu import Menu, PopUpMenu
 from tuxemon.monster.monster import Monster
+from tuxemon.platform.const import buttons, intentions
 from tuxemon.sprite import Sprite
 from tuxemon.states.item_menu import ItemMenuState
 from tuxemon.states.monster_menu import MonsterMenuState
@@ -54,6 +55,7 @@ if TYPE_CHECKING:
     from tuxemon.base_client import BaseClient
     from tuxemon.entity.npc import NPC
     from tuxemon.item.item import Item
+    from tuxemon.platform.events import PlayerInput
     from tuxemon.session import Session
     from tuxemon.states.combat_state import CombatState
 
@@ -201,6 +203,17 @@ class MainCombatMenuState(BarGridMenu[MenuGameObj], PopUpMenu[MenuGameObj]):
         # The prompt has been answered: take it down with the menu.
         self.combat.take_down_prompt()
         super().shutdown()
+
+    def process_event(self, event: PlayerInput) -> PlayerInput | None:
+        """Back returns to the previous monster's choice, if there is one."""
+        if (
+            event.button in (buttons.B, buttons.BACK, intentions.MENU_CANCEL)
+            and event.pressed
+            and self.combat.undo_last_decision()
+        ):
+            self.client.remove_state_by_name("MainCombatMenuState")
+            return None
+        return super().process_event(event)
 
     def get_menu_profile(self) -> tuple[dict[str, str], dict[str, bool]]:
         if self.combat_session.is_trainer_battle:

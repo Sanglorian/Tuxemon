@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, final
 from uuid import UUID
 
 from tuxemon.event.eventaction import EventAction
-from tuxemon.monster.evolution import EvolutionContext
 from tuxemon.monster.monster import Monster
 from tuxemon.tools import get_valid_uuid
 
@@ -108,8 +107,20 @@ class EvolutionAction(EventAction):
             return
 
         monster = candidates[0]
-        context = EvolutionContext(use_item=monster.waiting_to_evolve)
-        slug = monster.evolution_handler.get_eligible_evolution_slug(context)
+        registry = self.char.evolution_registry
+        blocked = registry.get_blocked(monster.instance_id)
+        pending = [
+            slug
+            for slug in registry.get_pending(monster.instance_id)
+            if slug not in blocked
+        ]
+        # whatever flagged the monster (item or level-up) already settled on a
+        # form; only look for one when nothing did, e.g. after walking
+        slug = (
+            pending[-1]
+            if pending
+            else monster.evolution_handler.get_eligible_evolution_slug()
+        )
 
         if not slug:
             monster.waiting_to_evolve = False
@@ -117,7 +128,6 @@ class EvolutionAction(EventAction):
             self.stop()
             return
 
-        registry = self.char.evolution_registry
         if slug not in registry.get_pending(monster.instance_id):
             registry.add_pending(monster.instance_id, slug)
 

@@ -126,9 +126,7 @@ class EvolutionState(PygameMenuState):
             registry.log_missed(
                 self.monster.instance_id, self.target.slug, self.monster.level
             )
-            registry.clear_pending_slug(
-                self.monster.instance_id, self.target.slug
-            )
+            registry.clear_pending(self.monster.instance_id)
 
         self.monster.waiting_to_evolve = False
         self.monster.evolution_level_start = None

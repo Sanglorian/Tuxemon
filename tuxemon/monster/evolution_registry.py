@@ -88,6 +88,11 @@ class EvolutionRegistry:
             f"Added pending evolution '{evolution_slug}' for {monster_id}"
         )
 
+    def set_pending(self, monster_id: UUID, evolution_slug: str) -> None:
+        """Makes this the only pending evolution, replacing older ones."""
+        self.clear_pending(monster_id)
+        self.add_pending(monster_id, evolution_slug)
+
     def get_pending(self, monster_id: UUID) -> list[str]:
         pending = self._pending_evolutions.get(monster_id, [])
         logger.debug(f"Pending evolutions for {monster_id}: {pending}")

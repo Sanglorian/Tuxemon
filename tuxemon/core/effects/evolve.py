@@ -46,7 +46,7 @@ class EvolveEffect(CoreEffect):
 
         model = target.evolution_handler.choose_evolution_model(possible)
         registry = target.get_owner().evolution_registry
-        registry.add_pending(target.instance_id, model.monster_slug)
+        registry.set_pending(target.instance_id, model.monster_slug)
 
         target.waiting_to_evolve = True
         return ItemEffectResult(name=item.name, success=True)

@@ -15,12 +15,16 @@ Any action or condition available in map scripts is also available in the CLI.
 
 ## Enabling the CLI
 
-Enable the CLI by setting `cli_enabled = True` in `tuxemon.yaml`:
+Set `cli_enabled` to `true` under `game:` in `tuxemon.yaml`:
 
+```yaml
+game:
+  cli_enabled: true
 ```
-[game]
-cli_enabled = True
-```
+
+The file is in the `.tuxemon` folder in your home folder, and is created the first time you run the game.
+
+Start the game from a terminal. Commands are typed there, at the `>` prompt, not in the game window.
 
 ---
 
@@ -33,6 +37,7 @@ cli_enabled = True
 | `test <condition_name> [params]` | Tests an EventCondition |
 | `random_encounter` | Starts a wild tuxemon battle |
 | `trainer_battle <npc_slug>` | Starts a trainer battle |
+| `print [variable]` | Prints a game variable, or all of them |
 | `quit` | Quits the game |
 | `whereami` | Prints the current map filename |
 | `shell` | Opens a Python shell for advanced manipulation |
@@ -47,7 +52,7 @@ cli_enabled = True
 > help
 Available Options
 =================
-action  help  quit  random_encounter  shell  test  trainer_battle  whereami
+action  help  print  quit  random_encounter  shell  test  trainer_battle  whereami
 
 Enter 'help [command]' for more info.
 ```
@@ -57,17 +62,27 @@ Enter 'help [command]' for more info.
 ```
 > help action teleport
 
-    Teleport the player to a particular map and tile coordinates.
+    Teleport a character to a specific map and tile coordinates.
+
+    If a screen transition is in progress, the teleport will be queued
+    and executed at the apex of the transition.
 
     Script usage:
         .. code-block::
 
-            teleport <map_name>,<x>,<y>
+            teleport <character>,<map_name>,<x>,<y>
 
     Script parameters:
+        character: Slug of the character to teleport.
         map_name: Name of the map to teleport to.
         x: X coordinate of the map to teleport to.
         y: Y coordinate of the map to teleport to.
+```
+
+### Teleport the player
+
+```
+> action teleport player,spyder_candy_town.tmx,8,3
 ```
 
 ### Test a condition and give an item
@@ -86,6 +101,11 @@ True
 
 The CLI interface is new and error messages may be limited.  
 Use commands while the game is running and the player is on the world map.
+
+- Separate parameters with commas, without spaces: `action add_monster budaye,10`.
+- Leave out `is` and `not` when testing a condition.
+- An action with a misspelled name is rejected, but one with missing parameters can crash the game. Check it first with `help action <action_name>`.
+- Actions that wait for something to happen in the game can freeze it, because the game stops until the action finishes. `set_monster_level` is one of them.
 
 For a full list of actions and conditions, see the scripting reference:
 

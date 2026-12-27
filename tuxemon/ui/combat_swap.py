@@ -18,6 +18,10 @@ class SwapTracker:
         """Mark a monster as swapped in for this turn."""
         self._swapped_this_turn.add(monster)
 
+    def unregister(self, monster: Monster) -> None:
+        """Take back a swap that was chosen but hasn't happened yet."""
+        self._swapped_this_turn.discard(monster)
+
     def block_swap(
         self,
         monster: Monster,

@@ -54,10 +54,8 @@ class Evolution:
         registry = owner.evolution_registry
         monster_id = self.monster.instance_id
 
-        if not ctx.use_item:
-            held = self.monster.held_item
-            if held and held.behaviors.block_evolution:
-                return None
+        if self.is_blocked_by_held_item():
+            return None
 
         blocked = registry.get_blocked(monster_id)
 
@@ -69,6 +67,11 @@ class Evolution:
                 return slug
 
         return None
+
+    def is_blocked_by_held_item(self) -> bool:
+        """Whether the held item keeps the monster from evolving at all."""
+        held = self.monster.held_item
+        return held is not None and held.behaviors.block_evolution
 
     def has_pending_evolution(self) -> bool:
         """Whether any evolution is still ahead of this monster.
@@ -220,7 +223,9 @@ class Evolution:
         Filters and returns evolution models possible with the given item,
         along with their weights.
         """
-        possible_evolutions = []
+        possible_evolutions: list[tuple[MonsterEvolutionItemModel, float]] = []
+        if self.is_blocked_by_held_item():
+            return possible_evolutions
 
         for evolution_model in self.monster.evolutions:
             item_weights = evolution_model.item

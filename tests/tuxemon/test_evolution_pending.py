@@ -110,11 +110,19 @@ def test_level_up_replaces_a_stale_pending_form(owner):
     assert offered(owner) == "spirain"
 
 
-def test_item_overrides_block_evolution(owner):
+def test_block_evolution_applies_to_evolution_items(owner):
     monster = add_monster(owner, "budaye", 10)
+    peace_lily = Item.create("peace_lily")
+    session = SimpleNamespace(client=owner.client)
+    assert peace_lily.validate_monster(session, monster)
+
     monster.equip_item(Item.create("elixir_of_life"))
-    use_item(monster, "peace_lily")
-    assert offered(owner) == "frondly"
+    # the bag won't let it be used on the holder, so it isn't spent
+    assert not peace_lily.validate_monster(session, monster)
+    # and nothing happens if the effect is reached some other way
+    assert not use_item(monster, "peace_lily").success
+    assert not monster.waiting_to_evolve
+    assert offered(owner) is None
 
 
 def test_block_evolution_applies_without_an_item(owner):

@@ -57,6 +57,16 @@ class EvolutionRegistry:
         )
         return retryable
 
+    def get_missed_levels(
+        self, monster_id: UUID, evolution_slug: str
+    ) -> set[int]:
+        """Returns the levels at which this evolution was declined."""
+        return {
+            evo.level
+            for evo in self._missed_evolutions.get(monster_id, [])
+            if evo.slug == evolution_slug
+        }
+
     def clear_missed(
         self, monster_id: UUID, evolution_slug: str | None = None
     ) -> None:

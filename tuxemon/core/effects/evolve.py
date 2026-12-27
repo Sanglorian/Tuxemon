@@ -37,7 +37,10 @@ class EvolveEffect(CoreEffect):
     def apply_item_target(
         self, session: Session, item: Item, target: Monster
     ) -> ItemEffectResult:
-        context = EvolutionContext(use_item=True)
+        context = EvolutionContext(
+            use_item=True,
+            map_inside=session.client.map_manager.map_inside,
+        )
         possible = target.evolution_handler.get_possible_item_evolutions(
             item, context
         )

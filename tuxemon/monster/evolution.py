@@ -38,6 +38,12 @@ class EvolutionContext:
     map_inside: bool = False
 
 
+def _is_owner_inside(owner: NPC) -> bool:
+    """Whether the owner's current map is an indoor one."""
+    client = getattr(owner, "client", None)
+    return client is not None and client.map_manager.map_inside
+
+
 class Evolution:
     def __init__(self, monster: Monster):
         self.monster = monster
@@ -49,8 +55,8 @@ class Evolution:
         if not self.is_eligible_for_evolution():
             return None
 
-        ctx = context or EvolutionContext()
         owner = self.monster.get_owner()
+        ctx = context or EvolutionContext(map_inside=_is_owner_inside(owner))
         registry = owner.evolution_registry
         monster_id = self.monster.instance_id
 

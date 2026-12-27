@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.1" orientation="orthogonal" renderorder="right-down" compressionlevel="0" width="40" height="40" tilewidth="16" tileheight="16" infinite="0" nextlayerid="8" nextobjectid="465">
+<map version="1.10" tiledversion="1.12.1" orientation="orthogonal" renderorder="right-down" compressionlevel="0" width="40" height="40" tilewidth="16" tileheight="16" infinite="0" nextlayerid="8" nextobjectid="466">
  <properties>
   <property name="east" value="routec"/>
   <property name="edges" value="clamped"/>
@@ -324,15 +324,21 @@
     <property name="cond1" value="not char_exists spyder_candy_eliane"/>
    </properties>
   </object>
+  <object id="465" name="Eliane First Day" type="event" x="96" y="0" width="16" height="16">
+   <properties>
+    <property name="act1" value="set_variable elianeday:0"/>
+    <property name="cond1" value="not variable_set elianeday"/>
+   </properties>
+  </object>
   <object id="222" name="Talk Eliane 1" type="event" x="96" y="16" width="16" height="16">
    <properties>
     <property name="act1" value="translated_dialog spyder_candy_eliane1"/>
     <property name="act2" value="set_random_variable elianeoutput,cureall:restoration:potion:tea:refreshing_slice:antidote_grapes:cure_festering"/>
     <property name="act3" value="random_integer luckgiveegg,1,10"/>
-    <property name="act4" value="set_variable elianetalkedtoday:yes"/>
+    <property name="act4" value="copy_variable elianeday,day_of_year"/>
     <property name="behav1" value="talk spyder_candy_eliane"/>
     <property name="cond0" value="is button_pressed INTERACT"/>
-    <property name="cond1" value="is cooldown_days 1,elianeflower"/>
+    <property name="cond1" value="not variable_is elianeday,equals,day_of_year"/>
    </properties>
   </object>
   <object id="195" name="Talk Eliane 2" type="event" x="96" y="32" width="16" height="16">
@@ -340,7 +346,7 @@
     <property name="act1" value="translated_dialog spyder_candy_eliane2"/>
     <property name="behav1" value="talk spyder_candy_eliane"/>
     <property name="cond0" value="is button_pressed INTERACT"/>
-    <property name="cond1" value="is variable_set elianetalkedtoday:yes"/>
+    <property name="cond1" value="is variable_is elianeday,equals,day_of_year"/>
    </properties>
   </object>
   <object id="194" name="Get cureall" type="event" x="144" y="48" width="16" height="16">
@@ -349,7 +355,6 @@
     <property name="act2" value="translated_dialog cureall,,center,center,center"/>
     <property name="act3" value="add_item elianeoutput"/>
     <property name="act4" value="set_variable elianeoutput:none"/>
-    <property name="act5" value="set_variable elianetalkedtoday:no"/>
     <property name="cond1" value="is variable_set elianeoutput:cureall"/>
    </properties>
   </object>
@@ -359,7 +364,6 @@
     <property name="act2" value="translated_dialog restoration,,center,center,center"/>
     <property name="act3" value="add_item elianeoutput"/>
     <property name="act4" value="set_variable elianeoutput:none"/>
-    <property name="act5" value="set_variable elianetalkedtoday:no"/>
     <property name="cond1" value="is variable_set elianeoutput:restoration"/>
    </properties>
   </object>
@@ -369,7 +373,6 @@
     <property name="act2" value="translated_dialog potion,,center,center,center"/>
     <property name="act3" value="add_item elianeoutput"/>
     <property name="act4" value="set_variable elianeoutput:none"/>
-    <property name="act5" value="set_variable elianetalkedtoday:no"/>
     <property name="cond1" value="is variable_set elianeoutput:potion"/>
    </properties>
   </object>
@@ -379,7 +382,6 @@
     <property name="act2" value="translated_dialog tea,,center,center,center"/>
     <property name="act3" value="add_item elianeoutput"/>
     <property name="act4" value="set_variable elianeoutput:none"/>
-    <property name="act5" value="set_variable elianetalkedtoday:no"/>
     <property name="cond1" value="is variable_set elianeoutput:tea"/>
    </properties>
   </object>
@@ -389,7 +391,6 @@
     <property name="act2" value="translated_dialog refreshing_slice,,center,center,center"/>
     <property name="act3" value="add_item elianeoutput"/>
     <property name="act4" value="set_variable elianeoutput:none"/>
-    <property name="act5" value="set_variable elianetalkedtoday:no"/>
     <property name="cond1" value="is variable_set elianeoutput:refreshing_slice"/>
    </properties>
   </object>
@@ -399,7 +400,6 @@
     <property name="act2" value="translated_dialog antidote_grapes,,center,center,center"/>
     <property name="act3" value="add_item elianeoutput"/>
     <property name="act4" value="set_variable elianeoutput:none"/>
-    <property name="act5" value="set_variable elianetalkedtoday:no"/>
     <property name="cond1" value="is variable_set elianeoutput:antidote_grapes"/>
    </properties>
   </object>
@@ -409,7 +409,6 @@
     <property name="act2" value="translated_dialog cure_festering,,center,center,center"/>
     <property name="act3" value="add_item elianeoutput"/>
     <property name="act4" value="set_variable elianeoutput:none"/>
-    <property name="act5" value="set_variable elianetalkedtoday:no"/>
     <property name="cond1" value="is variable_set elianeoutput:cure_festering"/>
    </properties>
   </object>

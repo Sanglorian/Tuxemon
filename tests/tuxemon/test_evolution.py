@@ -23,6 +23,7 @@ from tuxemon.db import (
 from tuxemon.entity.npc import NPC, PartyHandler
 from tuxemon.game_variables import GameVariablesManager
 from tuxemon.monster.evolution import Evolution, EvolutionContext
+from tuxemon.monster.evolution_registry import EvolutionRegistry
 from tuxemon.monster.monster import Monster
 from tuxemon.session import local_session
 from tuxemon.technique.technique import Technique
@@ -88,6 +89,7 @@ def evolution_context(monkeypatch):
         self.party = PartyHandler(MagicMock, self)
         self.party._monsters = [member1, member2]
         self.tuxepedia = MagicMock()
+        self.evolution_registry = EvolutionRegistry()
 
     with patch.object(NPC, "__init__", mock_player_init):
         local_session.set_player(NPC())
@@ -791,7 +793,7 @@ def test_deny_pending_evolution_calls_registry_and_resets_flags(
 
 
 def test_get_eligible_evolution_slug_requires_item_but_not_used(
-    evolution_context,
+    evolution_context, monkeypatch
 ):
     mon, player, evo = evolution_context
 
@@ -806,7 +808,9 @@ def test_get_eligible_evolution_slug_requires_item_but_not_used(
     registry.get_blocked.return_value = []
     player.evolution_registry = registry
 
-    type(mon).held_item = PropertyMock(return_value=None)
+    monkeypatch.setattr(
+        type(mon), "held_item", PropertyMock(return_value=None)
+    )
     slug = evo.get_eligible_evolution_slug(EvolutionContext(use_item=False))
     assert slug is None
 

@@ -633,6 +633,9 @@ class Monster:
             slug = self.evolution_handler.get_eligible_evolution_slug()
 
             if slug:
+                self.get_owner().evolution_registry.set_pending(
+                    self.instance_id, slug
+                )
                 self.waiting_to_evolve = True
                 # keep the first value: if the evolution is put off and the
                 # monster levels up again, the levels in between still count

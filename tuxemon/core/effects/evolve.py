@@ -37,7 +37,10 @@ class EvolveEffect(CoreEffect):
     def apply_item_target(
         self, session: Session, item: Item, target: Monster
     ) -> ItemEffectResult:
-        context = EvolutionContext(use_item=True)
+        context = EvolutionContext(
+            use_item=True,
+            map_inside=session.client.map_manager.map_inside,
+        )
         possible = target.evolution_handler.get_possible_item_evolutions(
             item, context
         )
@@ -46,7 +49,7 @@ class EvolveEffect(CoreEffect):
 
         model = target.evolution_handler.choose_evolution_model(possible)
         registry = target.get_owner().evolution_registry
-        registry.add_pending(target.instance_id, model.monster_slug)
+        registry.set_pending(target.instance_id, model.monster_slug)
 
         target.waiting_to_evolve = True
         return ItemEffectResult(name=item.name, success=True)

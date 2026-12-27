@@ -25,6 +25,13 @@ def monster_update_listener(
         if not monster.waiting_to_evolve:
             for evolution_item in monster.evolutions:
                 if evolution_item.steps is not None:
-                    if int(monster.steps) >= evolution_item.steps:
-                        monster.waiting_to_evolve = True
-                        break
+                    if int(monster.steps) < evolution_item.steps:
+                        continue
+                    # once declined, don't ask again until the next level
+                    registry = monster.get_owner().evolution_registry
+                    if monster.level in registry.get_missed_levels(
+                        monster.instance_id, evolution_item.monster_slug
+                    ):
+                        continue
+                    monster.waiting_to_evolve = True
+                    break

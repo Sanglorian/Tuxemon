@@ -90,8 +90,8 @@ def check_simple_conditions(
     conditions: list[bool],
 ) -> None:
     """
-    Checks simple, monster-only properties like level, gender, element,
-    and acquisition.
+    Checks simple, monster-only properties like level, steps, gender,
+    element, and acquisition.
     """
     if evolution_item.at_level is not None:
         conditions.append(
@@ -101,6 +101,8 @@ def check_simple_conditions(
                 evolution_item.at_level,
             )
         )
+    if evolution_item.steps is not None:
+        conditions.append(int(monster.steps) >= evolution_item.steps)
     if evolution_item.gender is not None:
         conditions.append(evolution_item.gender == monster.gender)
     if evolution_item.element is not None:

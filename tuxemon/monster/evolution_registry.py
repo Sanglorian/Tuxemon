@@ -57,6 +57,16 @@ class EvolutionRegistry:
         )
         return retryable
 
+    def get_missed_levels(
+        self, monster_id: UUID, evolution_slug: str
+    ) -> set[int]:
+        """Returns the levels at which this evolution was declined."""
+        return {
+            evo.level
+            for evo in self._missed_evolutions.get(monster_id, [])
+            if evo.slug == evolution_slug
+        }
+
     def clear_missed(
         self, monster_id: UUID, evolution_slug: str | None = None
     ) -> None:
@@ -87,6 +97,11 @@ class EvolutionRegistry:
         logger.debug(
             f"Added pending evolution '{evolution_slug}' for {monster_id}"
         )
+
+    def set_pending(self, monster_id: UUID, evolution_slug: str) -> None:
+        """Makes this the only pending evolution, replacing older ones."""
+        self.clear_pending(monster_id)
+        self.add_pending(monster_id, evolution_slug)
 
     def get_pending(self, monster_id: UUID) -> list[str]:
         pending = self._pending_evolutions.get(monster_id, [])
